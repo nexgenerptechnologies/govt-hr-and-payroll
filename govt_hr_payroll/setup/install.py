@@ -36,24 +36,56 @@ def after_migrate():
 	assign_nitin_roles()
 	setup_initial_employees()
 
+def cleanup_duplicate_roles():
+	"""
+	Deduplicates any duplicate Role records in tabRole, e.g. multiple entries with label or name 'Employee Master'.
+	Merges role references in tabHas Role and tabCustom DocPerm, then removes redundant records.
+	"""
+	try:
+		roles = frappe.get_all("Role", fields=["name", "role_name"])
+		seen = {}
+		for r in roles:
+			clean_name = (r.role_name or r.name or "").strip()
+			if not clean_name:
+				continue
+			if clean_name in seen:
+				dup_name = r.name
+				canonical_name = seen[clean_name]
+				# Re-link existing user assignments to canonical role
+				frappe.db.sql("UPDATE `tabHas Role` SET role = %s WHERE role = %s", (canonical_name, dup_name))
+				frappe.db.sql("UPDATE `tabCustom DocPerm` SET role = %s WHERE role = %s", (canonical_name, dup_name))
+				frappe.db.delete("Role", {"name": dup_name})
+			else:
+				seen[clean_name] = r.name
+		frappe.db.commit()
+	except Exception as e:
+		frappe.log_error(f"Error deduplicating roles: {e}")
+
 def setup_page_workspace_permissions():
 	"""
-	Grants Read access to standard 'Page', 'Workspace', 'CCS Leave Type', 'CCS Leave Ledger Entry'
-	and Master doctypes for all Government HR roles so restricted employee users don't encounter
-	'Insufficient Permission' errors when applying for leaves or accessing Desk.
+	Purges any Custom DocPerm overrides for our app's custom doctypes so that
+	Frappe uses the rich permissions defined in each DocType's JSON file (with create,
+	write, read, submit, amend).
+	Only core framework DocTypes ('Page', 'Workspace') maintain Custom DocPerm for desk access.
 	"""
+	# 1. Purge all Custom DocPerm for app-owned DocTypes to prevent overriding JSON permissions
+	custom_doctypes = [
+		"CCS Leave Type", "CCS Leave Ledger Entry", "CCS Leave Application",
+		"Govt Employee", "Govt Office Unit", "Tour Movement Order",
+		"TADA Final Claim", "CEA Claim", "CGHS Medical Claim",
+		"Govt Income Tax Statement", "Due Drawn Arrear", "Govt Pay Bill",
+		"Supplementary Pay Bill"
+	]
+	frappe.db.delete("Custom DocPerm", {"parent": ["in", custom_doctypes]})
+
+	# 2. Grant Read access to standard Frappe 'Page' and 'Workspace' for all Desk roles
 	roles = [
 		"System Manager", "Desk User", "Govt HR Admin", "Dealing Assistant",
 		"Section Officer", "Reporting Officer", "Competent Authority",
 		"Controlling Officer", "Drawing and Disbursing Officer", "Govt Employee",
 		"Employee Master", "Employee"
 	]
-	for doctype in [
-		"Page", "Workspace", "CCS Leave Type", "CCS Leave Ledger Entry",
-		"CCS Leave Application", "Govt Employee", "Govt Office Unit",
-		"Tour Movement Order", "TADA Final Claim", "CEA Claim",
-		"Govt Income Tax Statement", "Due Drawn Arrear"
-	]:
+	for doctype in ["Page", "Workspace"]:
 		for role in roles:
 			try:
 				if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}):
@@ -125,6 +157,7 @@ def assign_nitin_roles():
 			user_doc.enabled = 1
 			user_doc.flags.ignore_permissions = True
 			user_doc.save()
+			frappe.db.delete("Block Module", {"parent": user_doc.name})
 
 			# Remove user-customized workspace overrides so standard workspace is loaded
 			try:
@@ -137,8 +170,10 @@ def assign_nitin_roles():
 		frappe.log_error(f"Error auto-assigning Govt HR roles to Nitin: {e}")
 
 def setup_roles():
+	cleanup_duplicate_roles()
 	roles = [
 		{"role_name": "Govt Employee", "desk_access": 1},
+		{"role_name": "Employee Master", "desk_access": 1},
 		{"role_name": "Dealing Assistant", "desk_access": 1},
 		{"role_name": "Section Officer", "desk_access": 1},
 		{"role_name": "Reporting Officer", "desk_access": 1},
@@ -1743,6 +1778,7 @@ def setup_initial_employees():
 				u.set("block_modules", [])
 				u.flags.ignore_permissions = True
 				u.insert()
+				frappe.db.delete("Block Module", {"parent": email})
 				# Set Default Password: Govt@1234
 				try:
 					from frappe.utils.password import update_password
@@ -1759,6 +1795,7 @@ def setup_initial_employees():
 				u.enabled = 1
 				u.flags.ignore_permissions = True
 				u.save()
+				frappe.db.delete("Block Module", {"parent": email})
 
 			# Delete user-specific workspace overrides so standard workspace is loaded
 			try:
@@ -1895,5 +1932,15 @@ def sync_all_sidebars_and_roles():
 		"status": "success",
 		"message": "All Sidebars, Workspaces, and 12 Employees' Roles & Permissions have been successfully synchronized and cleared of all module blocks!"
 	}
+
+@frappe.whitelist()
+def run_workflow_ai_agent():
+	"""
+	Whitelisted API trigger for the Automated Approval Workflow Validator.
+	Runs comprehensive audit across all 12 employees, 4 workflows, and permissions.
+	"""
+	from govt_hr_payroll.test_approval_workflows import run_workflow_ai_agent as test_runner
+	return test_runner()
+
 
 
