@@ -2022,12 +2022,12 @@ def setup_initial_employees():
 					("Restricted Holiday", 2.0)
 				]
 				for lt, days in initial_leaves:
-					if not frappe.db.exists("CCS Leave Ledger Entry", {"employee": emp_id, "leave_type": lt, "transaction_type": "Advance Credit"}):
+					if not frappe.db.exists("CCS Leave Ledger Entry", {"employee": emp_id, "leave_type": lt, "transaction_type": "Advance Credit (Jan/Jul)"}):
 						entry = frappe.new_doc("CCS Leave Ledger Entry")
 						entry.employee = emp_id
 						entry.leave_type = lt
 						entry.posting_date = ed["doj_in_atvp"]
-						entry.transaction_type = "Advance Credit"
+						entry.transaction_type = "Advance Credit (Jan/Jul)"
 						entry.credit_days = days
 						entry.debit_days = 0.0
 						entry.remarks = "Initial Opening Credit Balance for ATVP Service"
@@ -2035,7 +2035,7 @@ def setup_initial_employees():
 						entry.insert()
 			frappe.db.commit()
 		except Exception as e:
-			frappe.log_error(f"Error updating hierarchy for {ed['employee_id']}: {e}")
+			frappe.log_error(title=f"Hierarchy Sync ({ed['employee_id']})"[:140], message=str(e))
 
 @frappe.whitelist()
 def sync_initial_employees():
