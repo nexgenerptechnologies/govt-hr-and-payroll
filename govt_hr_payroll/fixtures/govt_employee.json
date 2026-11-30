@@ -58,7 +58,7 @@
   "doj_in_atvp": "2019-12-16",
   "designation": "DPM",
   "office_unit": "HQ ATVP",
-  "pay_matrix_level": "Level-10",
+  "pay_matrix_level": "Level-11",
   "basic_pay": 56100.0,
   "hometown": "Howrah",
   "status": "Active",
@@ -111,8 +111,8 @@
   "hometown": "Sirsa",
   "status": "Active",
   "user_id": "rampratap@atvp.gov.in",
-  "reports_to": "B327591",
-  "leave_approver": "B327591",
+  "reports_to": "B256973",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -136,7 +136,7 @@
   "status": "Active",
   "user_id": "sonu@atvp.gov.in",
   "reports_to": "B256973",
-  "leave_approver": "B289635",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -160,7 +160,7 @@
   "status": "Active",
   "user_id": "priya@atvp.gov.in",
   "reports_to": "B256973",
-  "leave_approver": "B289635",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -184,7 +184,7 @@
   "status": "Active",
   "user_id": "harsh@atvp.gov.in",
   "reports_to": "B256973",
-  "leave_approver": "B289635",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -208,7 +208,7 @@
   "status": "Active",
   "user_id": "shivam@atvp.gov.in",
   "reports_to": "B256973",
-  "leave_approver": "B289635",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -231,8 +231,8 @@
   "hometown": "Patna",
   "status": "Active",
   "user_id": "aniket@atvp.gov.in",
-  "reports_to": "B583162",
-  "leave_approver": "B256973",
+  "reports_to": "B256973",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -255,8 +255,8 @@
   "hometown": "Rajsthan",
   "status": "Active",
   "user_id": "soniya@atvp.gov.in",
-  "reports_to": "B576983",
-  "leave_approver": "B256973",
+  "reports_to": "B256973",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
@@ -279,8 +279,8 @@
   "hometown": "Jaipur",
   "status": "Active",
   "user_id": "shivani@atvp.gov.in",
-  "reports_to": "B487962",
-  "leave_approver": "B256973",
+  "reports_to": "B256973",
+  "leave_approver": "B253674",
   "hra_city_class": "X (27% / 30%)",
   "tpt_city_type": "Higher TPTA Cities",
   "pension_scheme": "NPS (10% + 14%)"
