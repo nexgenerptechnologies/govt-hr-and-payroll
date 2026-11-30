@@ -435,83 +435,88 @@ def setup_sidebars():
 	]
 
 	try:
-		# 1. Update Frappe v16 'Sidebar' DocType if present
+		# Only modify standard Sidebars in developer mode; in production bench migrate syncs them from JSON
+		if frappe.conf.get("developer_mode"):
+			# 1. Update Frappe v16 'Sidebar' DocType if present
+			if frappe.db.exists("DocType", "Sidebar"):
+				for sb_name, sb_title in target_names:
+					try:
+						existing = frappe.db.exists("Sidebar", sb_name) or frappe.db.exists("Sidebar", sb_title)
+						if existing:
+							sb_doc = frappe.get_doc("Sidebar", existing)
+						else:
+							sb_doc = frappe.new_doc("Sidebar")
+							sb_doc.name = sb_name
+
+						sb_doc.title = sb_title
+						sb_doc.module = sb_name if frappe.db.exists("Module Def", sb_name) else "Govt Masters"
+						sb_doc.app = "govt_hr_payroll"
+						sb_doc.standard = 1
+						sb_doc.is_standard = 1
+
+						sb_doc.set("items", [])
+						for idx, itm in enumerate(items_data, 1):
+							sb_doc.append("items", {
+								"idx": idx,
+								"label": itm.get("label"),
+								"type": itm.get("type", "DocType"),
+								"link_type": itm.get("link_type", "DocType"),
+								"link_to": itm.get("link_to", ""),
+								"icon": itm.get("icon", "file-text"),
+								"hidden": 0
+							})
+
+						sb_doc.flags.ignore_permissions = True
+						sb_doc.flags.ignore_mandatory = True
+						sb_doc.flags.ignore_validate = True
+						sb_doc.flags.in_migrate = True
+						sb_doc.save()
+					except Exception as e:
+						frappe.log_error(title=f"Sidebar Sync ({sb_name})"[:140], message=str(e))
+
+			# 2. Update 'Workspace Sidebar' DocType if present
+			if frappe.db.exists("DocType", "Workspace Sidebar"):
+				for sb_name, sb_title in target_names:
+					try:
+						existing = frappe.db.exists("Workspace Sidebar", sb_name) or frappe.db.exists("Workspace Sidebar", sb_title)
+						if existing:
+							sb_doc = frappe.get_doc("Workspace Sidebar", existing)
+						else:
+							sb_doc = frappe.new_doc("Workspace Sidebar")
+							sb_doc.name = sb_name
+
+						sb_doc.sidebar_name = sb_name
+						sb_doc.title = sb_title
+						sb_doc.module = sb_name if frappe.db.exists("Module Def", sb_name) else "Govt Masters"
+						sb_doc.is_standard = 1
+
+						sb_doc.set("items", [])
+						for idx, itm in enumerate(items_data, 1):
+							sb_doc.append("items", {
+								"idx": idx,
+								"label": itm.get("label"),
+								"type": itm.get("type", "DocType"),
+								"link_type": itm.get("link_type", "DocType"),
+								"link_to": itm.get("link_to", ""),
+								"icon": itm.get("icon", "file-text"),
+								"hidden": 0
+							})
+
+						sb_doc.flags.ignore_permissions = True
+						sb_doc.flags.ignore_mandatory = True
+						sb_doc.flags.ignore_validate = True
+						sb_doc.flags.in_migrate = True
+						sb_doc.save()
+					except Exception as e:
+						frappe.log_error(title=f"Workspace Sidebar Sync ({sb_name})"[:140], message=str(e))
+
+		# Always remove user-customized override sidebars so standard sidebar takes precedence
 		if frappe.db.exists("DocType", "Sidebar"):
-			for sb_name, sb_title in target_names:
-				try:
-					if frappe.db.exists("Sidebar", sb_name):
-						sb_doc = frappe.get_doc("Sidebar", sb_name)
-					else:
-						sb_doc = frappe.new_doc("Sidebar")
-						sb_doc.name = sb_name
-
-					sb_doc.title = sb_title
-					sb_doc.module = sb_name if frappe.db.exists("Module Def", sb_name) else "Govt Masters"
-					sb_doc.app = "govt_hr_payroll"
-					sb_doc.standard = 1
-					sb_doc.is_standard = 1
-
-					sb_doc.set("items", [])
-					for idx, itm in enumerate(items_data, 1):
-						sb_doc.append("items", {
-							"idx": idx,
-							"label": itm.get("label"),
-							"type": itm.get("type", "DocType"),
-							"link_type": itm.get("link_type", "DocType"),
-							"link_to": itm.get("link_to", ""),
-							"icon": itm.get("icon", "file-text"),
-							"hidden": 0
-						})
-
-					sb_doc.flags.ignore_permissions = True
-					sb_doc.flags.ignore_mandatory = True
-					sb_doc.flags.ignore_validate = True
-					sb_doc.flags.in_migrate = True
-					sb_doc.save()
-				except Exception as e:
-					frappe.log_error(title=f"Sidebar Sync ({sb_name})"[:140], message=str(e))
-
-			# Remove user-customized override sidebars so standard sidebar takes precedence
 			try:
 				frappe.db.delete("Sidebar", {"standard": 0})
 			except Exception:
 				pass
-
-		# 2. Update 'Workspace Sidebar' DocType if present
 		if frappe.db.exists("DocType", "Workspace Sidebar"):
-			for sb_name, sb_title in target_names:
-				try:
-					if frappe.db.exists("Workspace Sidebar", sb_name):
-						sb_doc = frappe.get_doc("Workspace Sidebar", sb_name)
-					else:
-						sb_doc = frappe.new_doc("Workspace Sidebar")
-						sb_doc.name = sb_name
-
-					sb_doc.sidebar_name = sb_name
-					sb_doc.title = sb_title
-					sb_doc.module = sb_name if frappe.db.exists("Module Def", sb_name) else "Govt Masters"
-					sb_doc.is_standard = 1
-
-					sb_doc.set("items", [])
-					for idx, itm in enumerate(items_data, 1):
-						sb_doc.append("items", {
-							"idx": idx,
-							"label": itm.get("label"),
-							"type": itm.get("type", "DocType"),
-							"link_type": itm.get("link_type", "DocType"),
-							"link_to": itm.get("link_to", ""),
-							"icon": itm.get("icon", "file-text"),
-							"hidden": 0
-						})
-
-					sb_doc.flags.ignore_permissions = True
-					sb_doc.flags.ignore_mandatory = True
-					sb_doc.flags.ignore_validate = True
-					sb_doc.flags.in_migrate = True
-					sb_doc.save()
-				except Exception as e:
-					frappe.log_error(title=f"Workspace Sidebar Sync ({sb_name})"[:140], message=str(e))
-
 			try:
 				frappe.db.delete("Workspace Sidebar", {"is_standard": 0})
 			except Exception:
@@ -1968,9 +1973,9 @@ def setup_initial_employees():
 			emp.basic_pay = ed["basic_pay"]
 			emp.hometown = ed["hometown"]
 			emp.status = "Active"
-			emp.hra_city_class = "X (27% / 30%)"
-			emp.tpt_city_type = "Higher TPTA Cities"
-			emp.pension_scheme = "NPS (10% + 14%)"
+			emp.hra_city_class = "X"
+			emp.tpt_city_type = "Higher TPT City"
+			emp.pension_scheme = "NPS"
 			emp.flags.ignore_permissions = True
 			emp.flags.ignore_mandatory = True
 			if is_new:
@@ -1979,19 +1984,35 @@ def setup_initial_employees():
 				emp.save()
 			frappe.db.commit()
 		except Exception as e:
-			frappe.log_error(f"Error creating employee {ed['employee_id']}: {e}")
+			frappe.log_error(title=f"Employee Sync ({ed['employee_id']})"[:140], message=str(e))
 
 	# 2. Second Pass: Link Hierarchy (reports_to & leave_approver) and seed initial leave ledger
 	for ed in employees_data:
 		try:
 			emp_id = ed["employee_id"]
 			if frappe.db.exists("Govt Employee", emp_id):
+				ro_val = ed["reports_to"] if ed.get("reports_to") and frappe.db.exists("Govt Employee", ed["reports_to"]) else None
+				sa_val = ed["leave_approver"] if ed.get("leave_approver") and frappe.db.exists("Govt Employee", ed["leave_approver"]) else None
+				frappe.db.sql(
+					"""
+					UPDATE `tabGovt Employee`
+					SET reports_to = %s,
+					    leave_approver = %s,
+					    hra_city_class = 'X',
+					    tpt_city_type = 'Higher TPT City',
+					    pension_scheme = 'NPS'
+					WHERE employee_id = %s
+					""",
+					(ro_val, sa_val, emp_id)
+				)
 				emp = frappe.get_doc("Govt Employee", emp_id)
-				emp.reports_to = ed["reports_to"] if ed.get("reports_to") and frappe.db.exists("Govt Employee", ed["reports_to"]) else None
-				emp.leave_approver = ed["leave_approver"] if ed.get("leave_approver") and frappe.db.exists("Govt Employee", ed["leave_approver"]) else None
+				emp.reports_to = ro_val
+				emp.leave_approver = sa_val
+				emp.hra_city_class = "X"
+				emp.tpt_city_type = "Higher TPT City"
+				emp.pension_scheme = "NPS"
 				emp.flags.ignore_permissions = True
 				emp.save()
-				frappe.db.sql("UPDATE `tabGovt Employee` SET reports_to = %s, leave_approver = %s WHERE employee_id = %s", (emp.reports_to, emp.leave_approver, emp_id))
 
 				# Setup initial leave balances if not already present
 				initial_leaves = [
