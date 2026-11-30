@@ -465,9 +465,11 @@ def setup_sidebars():
 
 					sb_doc.flags.ignore_permissions = True
 					sb_doc.flags.ignore_mandatory = True
+					sb_doc.flags.ignore_validate = True
+					sb_doc.flags.in_migrate = True
 					sb_doc.save()
 				except Exception as e:
-					frappe.log_error(f"Error updating Sidebar {sb_name}: {e}")
+					frappe.log_error(title=f"Sidebar Sync ({sb_name})"[:140], message=str(e))
 
 			# Remove user-customized override sidebars so standard sidebar takes precedence
 			try:
@@ -504,9 +506,11 @@ def setup_sidebars():
 
 					sb_doc.flags.ignore_permissions = True
 					sb_doc.flags.ignore_mandatory = True
+					sb_doc.flags.ignore_validate = True
+					sb_doc.flags.in_migrate = True
 					sb_doc.save()
 				except Exception as e:
-					frappe.log_error(f"Error updating Workspace Sidebar {sb_name}: {e}")
+					frappe.log_error(title=f"Workspace Sidebar Sync ({sb_name})"[:140], message=str(e))
 
 			try:
 				frappe.db.delete("Workspace Sidebar", {"is_standard": 0})
@@ -516,7 +520,7 @@ def setup_sidebars():
 		frappe.db.commit()
 		frappe.clear_cache()
 	except Exception as e:
-		frappe.log_error(f"Error executing setup_sidebars: {e}")
+		frappe.log_error(title="setup_sidebars Error"[:140], message=str(e))
 
 def setup_workspaces():
 	workspace_files = [
