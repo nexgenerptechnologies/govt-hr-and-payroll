@@ -44,17 +44,23 @@ def run_workflow_ai_agent():
 		("shivani@atvp.gov.in", "B238795", "MTS", "Employee Master"),
 	]
 
+	govt_modules = [
+		"Govt Masters", "Govt Leave Management", "Govt Claims", "Govt Tour TA DA",
+		"Govt Payroll", "Govt Income Tax", "Masters & Settings", "Leave Management",
+		"Claims & Reimbursements", "Tour TA & DA", "Payroll", "Income Tax", "Core", "Desk"
+	]
+
 	for email, emp_id, desig, key_role in target_users:
 		if not frappe.db.exists("User", email):
 			suite1_results["passed"] = False
 			suite1_results["issues"].append(f"User {email} does not exist.")
 			continue
 		
-		# Check Block Modules (MUST BE ZERO)
-		blocked = frappe.db.count("Block Module", {"parent": email})
-		if blocked > 0:
-			frappe.db.delete("Block Module", {"parent": email})
-			suite1_results["issues"].append(f"Fixed: Cleared {blocked} mistakenly blocked modules for {email}.")
+		# Ensure NO Government HR modules are blocked (preserve blocked ERPNext/Setup modules)
+		blocked_govt = frappe.db.count("Block Module", {"parent": email, "module": ["in", govt_modules]})
+		if blocked_govt > 0:
+			frappe.db.delete("Block Module", {"parent": email, "module": ["in", govt_modules]})
+			suite1_results["issues"].append(f"Fixed: Unblocked {blocked_govt} Government HR modules for {email}.")
 
 		# Check Govt Employee record
 		if not frappe.db.exists("Govt Employee", emp_id):
@@ -90,7 +96,7 @@ def run_workflow_ai_agent():
 
 	# -------------------------------------------------------------
 	# Suite 2: CCS Leave Approval Workflow
-	# Step 1: Shivani (MTS) applies for Casual Leave
+	# Step 1: Shivani (MTS) applies for Earned Leave (1 day)
 	# Step 2: Ravi (APM / Section Officer) recommends as RO
 	# Step 3: Ritu (DPM / Dy. Director) sanctions as SA
 	# Step 4: Verification of Zero Self-Approval Rule
@@ -99,10 +105,10 @@ def run_workflow_ai_agent():
 	try:
 		test_app = frappe.new_doc("CCS Leave Application")
 		test_app.employee = "B238795" # Shivani (MTS)
-		test_app.leave_type = "Casual Leave"
-		test_app.from_date = add_days(nowdate(), 10)
-		test_app.to_date = add_days(nowdate(), 10)
-		test_app.reason = "Automated AI Agent Workflow Verification Test"
+		test_app.leave_type = "Earned Leave"
+		test_app.from_date = add_days(nowdate(), 400)
+		test_app.to_date = add_days(nowdate(), 400)
+		test_app.reason_for_leave = "Automated AI Agent Workflow Verification Test"
 		test_app.flags.ignore_permissions = True
 		test_app.flags.ignore_mandatory = True
 		test_app.insert()
@@ -132,6 +138,7 @@ def run_workflow_ai_agent():
 
 		suite2_results["passed"] = True
 		# Cleanup test doc
+		frappe.db.delete("CCS Leave Ledger Entry", {"reference_name": test_app.name})
 		frappe.db.delete("CCS Leave Application", {"name": test_app.name})
 		frappe.db.commit()
 	except Exception as e:
@@ -156,20 +163,19 @@ def run_workflow_ai_agent():
 			claim = frappe.new_doc("CEA Claim")
 			claim.employee = "B238795" # Shivani
 			claim.academic_year = "2025-26"
-			claim.child_name = "Master Aarav"
-			claim.total_claimed_amount = 27000
-			claim.status = "Claim Drafted"
+			claim.total_amount_claimed = 27000
+			claim.status = "Draft"
 			claim.flags.ignore_permissions = True
 			claim.flags.ignore_mandatory = True
 			claim.insert()
 			suite3_results["steps"].append(f"Step 1: Drafted CEA Claim {claim.name}. State: {claim.status}")
 
-			claim.status = "Scrutinized by Office"
+			claim.status = "Verified by Dealing Clerk"
 			claim.flags.ignore_permissions = True
 			claim.save()
-			suite3_results["steps"].append(f"Step 2: Scrutinized by Dealing Assistant. State: {claim.status}")
+			suite3_results["steps"].append(f"Step 2: Verified by Dealing Assistant. State: {claim.status}")
 
-			claim.status = "Sanctioned & Passed"
+			claim.status = "Sanctioned by DDO"
 			claim.docstatus = 1
 			claim.flags.ignore_permissions = True
 			claim.save()
