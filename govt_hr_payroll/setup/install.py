@@ -298,24 +298,27 @@ def setup_workflows():
 			"workflow_state_field": "workflow_state",
 			"is_active": 1,
 			"states": [
-				{"state": "Applied", "doc_status": "0", "allow_edit": "Govt Employee"},
+				{"state": "Applied", "doc_status": "0", "allow_edit": "Dealing Assistant"},
 				{"state": "Scrutinized", "doc_status": "0", "allow_edit": "Dealing Assistant"},
 				{"state": "Recommended", "doc_status": "0", "allow_edit": "Reporting Officer"},
 				{"state": "Sanctioned", "doc_status": "1", "allow_edit": "Competent Authority"},
-				{"state": "Rejected", "doc_status": "0", "allow_edit": "Competent Authority"}
+				{"state": "Rejected", "doc_status": "0", "allow_edit": "Competent Authority"},
+				{"state": "Returned to Employee", "doc_status": "0", "allow_edit": "Govt Employee"}
 			],
 			"transitions": [
-				{"state": "Applied", "action": "Forward for Scrutiny", "next_state": "Scrutinized", "allowed": "Govt Employee"},
-				{"state": "Applied", "action": "Forward for Scrutiny", "next_state": "Scrutinized", "allowed": "Employee Master"},
+				{"state": "Applied", "action": "Forward for Scrutiny", "next_state": "Scrutinized", "allowed": "Dealing Assistant"},
 				{"state": "Applied", "action": "Recommend Leave", "next_state": "Recommended", "allowed": "Reporting Officer"},
+				{"state": "Applied", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Reporting Officer"},
 				{"state": "Scrutinized", "action": "Recommend Leave", "next_state": "Recommended", "allowed": "Reporting Officer"},
 				{"state": "Scrutinized", "action": "Verify Leave Balance", "next_state": "Recommended", "allowed": "Dealing Assistant"},
-				{"state": "Scrutinized", "action": "Return to Employee", "next_state": "Applied", "allowed": "Dealing Assistant"},
+				{"state": "Scrutinized", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Dealing Assistant"},
 				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Competent Authority"},
-				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Drawing and Disbursing Officer"},
+				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Controlling Officer"},
 				{"state": "Recommended", "action": "Reject Leave", "next_state": "Rejected", "allowed": "Competent Authority"},
-				{"state": "Recommended", "action": "Reject Leave", "next_state": "Rejected", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Recommended", "action": "Return to Employee", "next_state": "Applied", "allowed": "Reporting Officer"}
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Competent Authority"},
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Reporting Officer"},
+				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Govt Employee"},
+				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Employee Master"}
 			]
 		},
 		{
@@ -1580,12 +1583,12 @@ def setup_initial_employees():
 			"designation": "DPM",
 			"hometown": "Howrah",
 			"office_unit": "HQ ATVP",
-			"pay_matrix_level": "Level-10",
+			"pay_matrix_level": "Level-11",
 			"basic_pay": 56100,
 			"email": "ritu@atvp.gov.in",
-			"roles": ["Govt Employee", "Employee Master", "Desk User", "Section Officer", "Controlling Officer", "Reporting Officer"],
-			"reports_to": "B289635", # Ritik (PM)
-			"leave_approver": "B327591" # Sachin (DIR)
+			"roles": ["Govt Employee", "Employee Master", "Desk User", "Section Officer", "Controlling Officer", "Reporting Officer", "Competent Authority"],
+			"reports_to": "B289635", # Ritik (Joint Dir / PM)
+			"leave_approver": "B327591" # Sachin (Director)
 		},
 		{
 			"employee_id": "B256973",
@@ -1603,8 +1606,8 @@ def setup_initial_employees():
 			"basic_pay": 47600,
 			"email": "ravi@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User", "Section Officer", "Controlling Officer", "Reporting Officer", "Competent Authority"],
-			"reports_to": "B253674", # Ritu (DPM)
-			"leave_approver": "B289635" # Ritik (PM)
+			"reports_to": "B253674", # Ritu (DPM / Dy. Director)
+			"leave_approver": "B289635" # Ritik (PM / Joint Dir)
 		},
 		{
 			"employee_id": "B256983",
@@ -1622,8 +1625,8 @@ def setup_initial_employees():
 			"basic_pay": 44900,
 			"email": "rampratap@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
-			"reports_to": "B327591", # Attached to Sachin (DIR)
-			"leave_approver": "B327591" # Sachin (DIR)
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B583162",
@@ -1640,9 +1643,9 @@ def setup_initial_employees():
 			"pay_matrix_level": "Level-7",
 			"basic_pay": 44900,
 			"email": "sonu@atvp.gov.in",
-			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant", "Reporting Officer"],
-			"reports_to": "B256973", # Ravi (APM)
-			"leave_approver": "B289635" # Ritik (PM)
+			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B576983",
@@ -1659,9 +1662,9 @@ def setup_initial_employees():
 			"pay_matrix_level": "Level-7",
 			"basic_pay": 44900,
 			"email": "priya@atvp.gov.in",
-			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant", "Reporting Officer"],
-			"reports_to": "B256973", # Ravi (APM)
-			"leave_approver": "B289635" # Ritik (PM)
+			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B487962",
@@ -1678,9 +1681,9 @@ def setup_initial_employees():
 			"pay_matrix_level": "Level-7",
 			"basic_pay": 44900,
 			"email": "harsh@atvp.gov.in",
-			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant", "Reporting Officer"],
-			"reports_to": "B256973", # Ravi (APM)
-			"leave_approver": "B289635" # Ritik (PM)
+			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B238769",
@@ -1698,8 +1701,8 @@ def setup_initial_employees():
 			"basic_pay": 44900,
 			"email": "shivam@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
-			"reports_to": "B256973", # Ravi (APM)
-			"leave_approver": "B289635" # Ritik (PM)
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B672984",
@@ -1717,8 +1720,8 @@ def setup_initial_employees():
 			"basic_pay": 25500,
 			"email": "aniket@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User", "Dealing Assistant"],
-			"reports_to": "B583162", # Sonu (ASO)
-			"leave_approver": "B256973" # Ravi (APM)
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B458632",
@@ -1736,8 +1739,8 @@ def setup_initial_employees():
 			"basic_pay": 19900,
 			"email": "soniya@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User"],
-			"reports_to": "B576983", # Priya (ASO)
-			"leave_approver": "B256973" # Ravi (APM)
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		},
 		{
 			"employee_id": "B238795",
@@ -1755,8 +1758,8 @@ def setup_initial_employees():
 			"basic_pay": 18000,
 			"email": "shivani@atvp.gov.in",
 			"roles": ["Govt Employee", "Employee Master", "Desk User"],
-			"reports_to": "B487962", # Harsh (ASO)
-			"leave_approver": "B256973" # Ravi (APM)
+			"reports_to": "B256973", # Ravi (APM / Section Officer)
+			"leave_approver": "B253674" # Ritu (DPM / Dy. Director)
 		}
 	]
 
@@ -1846,12 +1849,11 @@ def setup_initial_employees():
 			emp_id = ed["employee_id"]
 			if frappe.db.exists("Govt Employee", emp_id):
 				emp = frappe.get_doc("Govt Employee", emp_id)
-				if ed["reports_to"] and frappe.db.exists("Govt Employee", ed["reports_to"]):
-					emp.reports_to = ed["reports_to"]
-				if ed["leave_approver"] and frappe.db.exists("Govt Employee", ed["leave_approver"]):
-					emp.leave_approver = ed["leave_approver"]
+				emp.reports_to = ed["reports_to"] if ed.get("reports_to") and frappe.db.exists("Govt Employee", ed["reports_to"]) else None
+				emp.leave_approver = ed["leave_approver"] if ed.get("leave_approver") and frappe.db.exists("Govt Employee", ed["leave_approver"]) else None
 				emp.flags.ignore_permissions = True
 				emp.save()
+				frappe.db.sql("UPDATE `tabGovt Employee` SET reports_to = %s, leave_approver = %s WHERE employee_id = %s", (emp.reports_to, emp.leave_approver, emp_id))
 
 				# Setup initial leave balances if not already present
 				initial_leaves = [

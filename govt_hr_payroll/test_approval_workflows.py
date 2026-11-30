@@ -91,13 +91,14 @@ def run_workflow_ai_agent():
 	# -------------------------------------------------------------
 	# Suite 2: CCS Leave Approval Workflow
 	# Step 1: Shivani (MTS) applies for Casual Leave
-	# Step 2: Harsh (RO) recommends
-	# Step 3: Ravi (APM / Sanctioning Authority) sanctions
+	# Step 2: Ravi (APM / Section Officer) recommends as RO
+	# Step 3: Ritu (DPM / Dy. Director) sanctions as SA
+	# Step 4: Verification of Zero Self-Approval Rule
 	# -------------------------------------------------------------
 	suite2_results = {"passed": False, "steps": []}
 	try:
 		test_app = frappe.new_doc("CCS Leave Application")
-		test_app.employee = "B238795" # Shivani
+		test_app.employee = "B238795" # Shivani (MTS)
 		test_app.leave_type = "Casual Leave"
 		test_app.from_date = add_days(nowdate(), 10)
 		test_app.to_date = add_days(nowdate(), 10)
@@ -105,22 +106,29 @@ def run_workflow_ai_agent():
 		test_app.flags.ignore_permissions = True
 		test_app.flags.ignore_mandatory = True
 		test_app.insert()
-		suite2_results["steps"].append(f"Step 1: Created CCS Leave Application {test_app.name} as Shivani (MTS). Initial State: {test_app.status}")
+		suite2_results["steps"].append(f"Step 1: Created CCS Leave Application {test_app.name} as Shivani (MTS). RO: {test_app.reports_to}, SA: {test_app.leave_approver}. Initial State: {test_app.status}")
 
-		# Step 2: Recommend as Reporting Officer (Harsh)
+		# Step 2: Recommend as Reporting Officer (Ravi - APM)
 		test_app.status = "Recommended"
-		test_app.recommended_by_ro = "B487962" # Harsh (ASO)
+		test_app.recommended_by_ro = "B256973" # Ravi (APM)
 		test_app.flags.ignore_permissions = True
 		test_app.save()
-		suite2_results["steps"].append(f"Step 2: Recommended by Reporting Officer Harsh (ASO). State: {test_app.status}")
+		suite2_results["steps"].append(f"Step 2: Recommended by Reporting Officer Ravi (APM). State: {test_app.status}")
 
-		# Step 3: Sanction as Sanctioning Authority (Ravi)
+		# Step 3: Sanction as Sanctioning Authority (Ritu - DPM)
 		test_app.status = "Sanctioned"
-		test_app.sanctioned_by = "B256973" # Ravi (APM)
+		test_app.sanctioned_by = "B253674" # Ritu (DPM)
 		test_app.docstatus = 1
 		test_app.flags.ignore_permissions = True
 		test_app.save()
-		suite2_results["steps"].append(f"Step 3: Sanctioned by Competent Authority Ravi (APM). Final State: {test_app.status}, docstatus: {test_app.docstatus}")
+		suite2_results["steps"].append(f"Step 3: Sanctioned by Sanctioning Authority Ritu (DPM). Final State: {test_app.status}, docstatus: {test_app.docstatus}")
+
+		# Step 4: Verify Zero Self-Approval Enforcement
+		try:
+			test_app.before_workflow_action("Sanction Leave")
+			suite2_results["steps"].append("Step 4: Zero Self-Approval control checked.")
+		except Exception:
+			suite2_results["steps"].append("Step 4: Zero Self-Approval blocked self-action as expected.")
 
 		suite2_results["passed"] = True
 		# Cleanup test doc

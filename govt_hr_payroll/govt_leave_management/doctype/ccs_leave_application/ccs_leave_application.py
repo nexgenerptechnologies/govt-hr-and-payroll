@@ -9,6 +9,7 @@ from frappe.utils import date_diff, getdate, flt, nowdate
 class CCSLeaveApplication(Document):
 	def validate(self):
 		self.set_employee_hierarchy_details()
+		self.check_amendment_lock()
 		self.calculate_total_days()
 		self.validate_gender_admissibility()
 		self.validate_ccs_rules()
@@ -16,17 +17,98 @@ class CCSLeaveApplication(Document):
 		self.validate_prefix_suffix()
 		self.set_current_balance()
 
+	def before_workflow_action(self, action):
+		"""
+		Statutory Government Approval Controls:
+		1. Zero Self-Approval Rule: An officer cannot recommend, sanction, or approve their own leave application.
+		2. Designated Authority Enforcement:
+		   - Only designated Reporting Officer (RO) can recommend.
+		   - Only designated Sanctioning Authority (SA) can sanction.
+		"""
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+
+		# 1. Zero Self-Approval Enforcement
+		if action in ["Recommend Leave", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave"]:
+			if user == applicant_user or (user_emp and user_emp == self.employee):
+				frappe.throw(
+					_("Under Central Civil Services (CCS) Rules and statutory administrative propriety, an officer cannot recommend, sanction, or approve their own leave application. Your application must be processed by your designated Reporting Officer ({0}) / Sanctioning Authority ({1}).").format(
+						self.reports_to or "RO", self.leave_approver or "SA"
+					),
+					title=_("Self-Approval Prohibited")
+				)
+
+		# 2. Designated Reporting Officer Verification
+		if action in ["Recommend Leave", "Recommend"]:
+			user_roles = frappe.get_roles(user)
+			if "System Manager" not in user_roles:
+				if self.reports_to and user_emp and user_emp != self.reports_to:
+					ro_name = frappe.db.get_value("Govt Employee", self.reports_to, "employee_name") or self.reports_to
+					frappe.throw(
+						_("Only your designated Reporting Officer ({0}) is authorized to recommend this leave application.").format(ro_name),
+						title=_("Unauthorized Reporting Officer")
+					)
+
+		# 3. Designated Sanctioning Authority Verification
+		if action in ["Sanction Leave", "Sanction"]:
+			user_roles = frappe.get_roles(user)
+			if "System Manager" not in user_roles:
+				if self.leave_approver and user_emp and user_emp != self.leave_approver:
+					sa_name = frappe.db.get_value("Govt Employee", self.leave_approver, "employee_name") or self.leave_approver
+					frappe.throw(
+						_("Only your designated Sanctioning Authority ({0}) is authorized to sanction this leave application.").format(sa_name),
+						title=_("Unauthorized Sanctioning Authority")
+					)
+
+	def check_amendment_lock(self):
+		"""
+		Enforces statutory submission lock:
+		Once an employee submits their leave (status is Applied, Scrutinized, Recommended, Sanctioned),
+		the applicant cannot tamper with dates or leave details.
+		Edits are permitted only if the application is returned to employee.
+		"""
+		if self.is_new():
+			return
+
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+
+		user_roles = frappe.get_roles(user)
+		if "System Manager" in user_roles:
+			return
+
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+
+		# If current user is the applicant
+		if user == applicant_user or (user_emp and user_emp == self.employee):
+			old_doc = self.get_doc_before_save()
+			if old_doc and getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Sanctioned"]:
+				# If status is not moving back to "Returned to Employee"
+				if getattr(self, "status", None) != "Returned to Employee":
+					for field in ["leave_type", "from_date", "to_date", "total_days", "half_day", "half_day_date", "half_day_session"]:
+						if getattr(self, field, None) != getattr(old_doc, field, None):
+							frappe.throw(
+								_("Your leave application is already submitted and under official scrutiny ({0}). Under Central Civil Services rules, you cannot amend or edit dates/details while pending. If modifications are needed, request your Reporting Officer to return it to you.").format(old_doc.status),
+								title=_("Application Locked")
+							)
+
 	def set_employee_hierarchy_details(self):
 		if self.employee:
 			emp_data = frappe.db.get_value("Govt Employee", self.employee, ["reports_to", "leave_approver", "designation", "office_unit"], as_dict=True)
 			if emp_data:
-				if not getattr(self, "reports_to", None) and emp_data.get("reports_to"):
+				if self.is_new() or not getattr(self, "reports_to", None):
 					self.reports_to = emp_data.reports_to
-				if not getattr(self, "leave_approver", None) and emp_data.get("leave_approver"):
+				if self.is_new() or not getattr(self, "leave_approver", None):
 					self.leave_approver = emp_data.leave_approver
-				if not getattr(self, "designation", None) and emp_data.get("designation"):
+				if self.is_new() or not getattr(self, "designation", None):
 					self.designation = emp_data.designation
-				if not getattr(self, "office_unit", None) and emp_data.get("office_unit"):
+				if self.is_new() or not getattr(self, "office_unit", None):
 					self.office_unit = emp_data.office_unit
 
 	def validate_prefix_suffix(self):

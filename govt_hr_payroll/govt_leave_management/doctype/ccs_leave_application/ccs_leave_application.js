@@ -6,6 +6,45 @@ frappe.ui.form.on("CCS Leave Application", {
 		frm.trigger("toggle_half_day_fields");
 		frm.trigger("add_half_day_button");
 		frm.trigger("show_approver_details");
+		frm.trigger("enforce_applicant_restrictions");
+	},
+
+	enforce_applicant_restrictions(frm) {
+		if (frm.is_new()) return;
+
+		frappe.db.get_value("Govt Employee", { "user_id": frappe.session.user }, "name", function(r) {
+			const user_emp = r ? r.name : null;
+			const is_applicant = (frm.doc.owner === frappe.session.user) || (user_emp && user_emp === frm.doc.employee);
+
+			if (is_applicant && frappe.session.user !== "Administrator") {
+				// 1. Hide Approval Action buttons to prevent Self-Approval
+				setTimeout(() => {
+					$(".btn-workflow-action").each(function() {
+						const action_text = $(this).text().trim();
+						if (["Recommend Leave", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave", "Recommend", "Sanction"].includes(action_text)) {
+							$(this).remove();
+						}
+					});
+				}, 150);
+
+				// 2. Lock form fields if application is already submitted and not returned
+				const locked_states = ["Applied", "Scrutinized", "Recommended", "Sanctioned"];
+				if (locked_states.includes(frm.doc.status) || frm.doc.docstatus === 1) {
+					frm.disable_save();
+					if (frm.fields_dict) {
+						Object.keys(frm.fields_dict).forEach(f => {
+							frm.set_df_property(f, "read_only", 1);
+						});
+					}
+					const ro_label = frm.doc.reports_to || "Reporting Officer";
+					const sa_label = frm.doc.leave_approver || "Sanctioning Authority";
+					frm.dashboard.set_headline_alert(
+						__(`<b>Application Submitted & Locked</b>: This leave application is pending with your Reporting Officer (${ro_label}) / Sanctioning Authority (${sa_label}). You cannot amend or modify dates/details while under official scrutiny.`),
+						"blue"
+					);
+				}
+			}
+		});
 	},
 
 	reports_to(frm) {
