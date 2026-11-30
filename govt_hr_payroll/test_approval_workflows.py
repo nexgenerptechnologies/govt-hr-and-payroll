@@ -115,14 +115,16 @@ def run_workflow_ai_agent():
 		suite2_results["steps"].append(f"Step 1: Created CCS Leave Application {test_app.name} as Shivani (MTS). RO: {test_app.reports_to}, SA: {test_app.leave_approver}. Initial State: {test_app.status}")
 
 		# Step 2: Recommend as Reporting Officer (Ravi - APM)
-		test_app.status = "Recommended"
+		test_app.status = "Recommended by RO"
+		test_app.workflow_state = "Recommended"
 		test_app.recommended_by_ro = "B256973" # Ravi (APM)
 		test_app.flags.ignore_permissions = True
 		test_app.save()
 		suite2_results["steps"].append(f"Step 2: Recommended by Reporting Officer Ravi (APM). State: {test_app.status}")
 
 		# Step 3: Sanction as Sanctioning Authority (Ritu - DPM)
-		test_app.status = "Sanctioned"
+		test_app.status = "Sanctioned by Competent Authority"
+		test_app.workflow_state = "Sanctioned"
 		test_app.sanctioned_by = "B253674" # Ritu (DPM)
 		test_app.docstatus = 1
 		test_app.flags.ignore_permissions = True
