@@ -164,3 +164,34 @@ def get_cghs_claim_permission_query_conditions(user=None):
 
 def has_cghs_claim_permission(doc, ptype="read", user=None):
 	return _has_employee_doc_permission(doc, ptype, user)
+
+
+# ---------------------------------------------------------------------------
+# 4. Frappe User DocType (prevent non-admin employees from listing all users)
+# ---------------------------------------------------------------------------
+
+def get_user_permission_query_conditions(user=None):
+	if not user:
+		user = frappe.session.user
+	if user == "Administrator":
+		return ""
+
+	roles = set(frappe.get_roles(user))
+	if roles & {"System Manager", "Govt HR Admin"}:
+		return ""
+
+	escaped_user = frappe.db.escape(user)
+	return f"`tabUser`.`name` = {escaped_user}"
+
+
+def has_user_permission(doc, ptype="read", user=None):
+	if not user:
+		user = frappe.session.user
+	if user == "Administrator":
+		return True
+
+	roles = set(frappe.get_roles(user))
+	if roles & {"System Manager", "Govt HR Admin"}:
+		return True
+
+	return doc.name == user

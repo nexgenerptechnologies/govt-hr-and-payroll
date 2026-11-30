@@ -693,6 +693,24 @@ a[href*="do-part" i] .sidebar-item-icon {
 	function mountOrUpdateDashboard() {
 		injectGovtStyles();
 
+		// Restrict Apps Launcher for non-admin staff & fix Government HR & Payroll icon click
+		const isAdminUser = frappe.user && frappe.user.has_role && (frappe.user.has_role("System Manager") || frappe.user.has_role("Govt HR Admin"));
+		if (!isAdminUser) {
+			document.querySelectorAll('.app-icon, .desktop-app-icon, .app-card, .icon-grid a, .apps-container a').forEach(function (el) {
+				const txt = (el.textContent || "").trim().toLowerCase();
+				const appName = (el.getAttribute("data-app-name") || "").toLowerCase();
+				if (appName === "erpnext" || appName === "india_compliance" || txt === "erpnext" || txt.startsWith("india compl")) {
+					el.style.display = "none";
+				} else if (appName === "govt_hr_payroll" || txt.includes("government")) {
+					el.onclick = function (e) {
+						e.preventDefault();
+						e.stopPropagation();
+						window.location.href = "/desk/masters-and-settings/govt-masters";
+					};
+				}
+			});
+		}
+
 		const curRoute = frappe.get_route_str ? frappe.get_route_str() : "";
 
 		// If user is at root /desk (apps launcher), automatically route to the main workspace!

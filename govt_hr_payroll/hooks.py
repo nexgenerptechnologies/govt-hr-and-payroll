@@ -25,13 +25,14 @@ add_to_apps_screen = [
 		"name": "govt_hr_payroll",
 		"logo": "/assets/govt_hr_payroll/images/govt_logo.svg",
 		"title": "Government HR & Payroll",
-		"route": "/desk/govt-masters",
+		"route": "/desk/masters-and-settings/govt-masters",
 		"sequence_id": 1
 	}
 ]
 
-# Role-based record isolation (restricts Employee ID dropdown and list views for general staff)
+# Role-based record isolation (restricts Employee ID dropdown, User list, and list views for general staff)
 permission_query_conditions = {
+	"User": "govt_hr_payroll.permissions.get_user_permission_query_conditions",
 	"Govt Employee": "govt_hr_payroll.permissions.get_govt_employee_permission_query_conditions",
 	"CCS Leave Application": "govt_hr_payroll.permissions.get_leave_application_permission_query_conditions",
 	"CEA Claim": "govt_hr_payroll.permissions.get_cea_claim_permission_query_conditions",
@@ -41,6 +42,7 @@ permission_query_conditions = {
 }
 
 has_permission = {
+	"User": "govt_hr_payroll.permissions.has_user_permission",
 	"Govt Employee": "govt_hr_payroll.permissions.has_govt_employee_permission",
 	"CCS Leave Application": "govt_hr_payroll.permissions.has_leave_application_permission",
 	"CEA Claim": "govt_hr_payroll.permissions.has_cea_claim_permission",

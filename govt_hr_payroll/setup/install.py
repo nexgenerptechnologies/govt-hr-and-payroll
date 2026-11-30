@@ -1872,10 +1872,21 @@ def setup_initial_employees():
 		}
 	]
 
+	# Non-Government ERPNext modules to hide from regular employee accounts
+	non_govt_modules = [
+		"Accounts", "Assets", "Buying", "Selling", "Stock", "Manufacturing",
+		"CRM", "Projects", "Support", "Quality Management", "Subcontracting",
+		"Maintenance", "Setup", "Users", "Email", "Integrations", "Printing",
+		"Automation", "Workflow", "Website", "Portal", "Utilities", "Data",
+		"Custom", "Build", "EDI", "GST India", "ERPNext Integrations", "Regional"
+	]
+
 	# 1. First Pass: Create Users and Employee Profiles
 	for ed in employees_data:
 		try:
 			email = ed["email"]
+			is_hr_admin = "Govt HR Admin" in ed["roles"] or "System Manager" in ed["roles"]
+
 			# Create User Account if not exists, or update roles if already exists
 			if not frappe.db.exists("User", email):
 				u = frappe.new_doc("User")
@@ -1884,13 +1895,20 @@ def setup_initial_employees():
 				u.enabled = 1
 				u.send_welcome_email = 0
 				u.user_type = "System User"
+				if hasattr(u, "default_workspace"):
+					u.default_workspace = "Govt Masters"
+				if hasattr(u, "default_app"):
+					u.default_app = "govt_hr_payroll"
 				for role in ed["roles"]:
 					if frappe.db.exists("Role", role):
 						u.append("roles", {"role": role})
 				u.set("block_modules", [])
+				if not is_hr_admin:
+					for mod in non_govt_modules:
+						if frappe.db.exists("Module Def", mod):
+							u.append("block_modules", {"module": mod})
 				u.flags.ignore_permissions = True
 				u.insert()
-				frappe.db.delete("Block Module", {"parent": email})
 				# Set Default Password: Govt@1234
 				try:
 					from frappe.utils.password import update_password
@@ -1903,11 +1921,18 @@ def setup_initial_employees():
 				for role in ed["roles"]:
 					if frappe.db.exists("Role", role):
 						u.append("roles", {"role": role})
+				if hasattr(u, "default_workspace"):
+					u.default_workspace = "Govt Masters"
+				if hasattr(u, "default_app"):
+					u.default_app = "govt_hr_payroll"
 				u.set("block_modules", [])
+				if not is_hr_admin:
+					for mod in non_govt_modules:
+						if frappe.db.exists("Module Def", mod):
+							u.append("block_modules", {"module": mod})
 				u.enabled = 1
 				u.flags.ignore_permissions = True
 				u.save()
-				frappe.db.delete("Block Module", {"parent": email})
 
 			# Delete user-specific workspace overrides so standard workspace is loaded
 			try:
