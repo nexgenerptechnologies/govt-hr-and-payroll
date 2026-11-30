@@ -3,10 +3,27 @@
 
 frappe.ui.form.on("CCS Leave Application", {
 	refresh(frm) {
+		frm.trigger("auto_set_employee_for_self");
 		frm.trigger("toggle_half_day_fields");
 		frm.trigger("add_half_day_button");
 		frm.trigger("show_approver_details");
 		frm.trigger("enforce_applicant_restrictions");
+	},
+
+	auto_set_employee_for_self(frm) {
+		const is_hr_or_admin = frappe.user.has_role(["System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer", "Section Officer"]);
+		if (frm.is_new() && !frm.doc.employee) {
+			frappe.db.get_value("Govt Employee", { "user_id": frappe.session.user }, "name", function(r) {
+				if (r && r.name) {
+					frm.set_value("employee", r.name);
+					if (!is_hr_or_admin) {
+						frm.set_df_property("employee", "read_only", 1);
+					}
+				}
+			});
+		} else if (!is_hr_or_admin && frm.doc.employee) {
+			frm.set_df_property("employee", "read_only", 1);
+		}
 	},
 
 	enforce_applicant_restrictions(frm) {

@@ -4,33 +4,26 @@
 import frappe
 from frappe import _
 from frappe.utils import flt, nowdate, getdate
+from govt_hr_payroll.permissions import _get_user_context
 
 @frappe.whitelist()
 def get_employee_leave_dashboard(employee=None):
 	"""
 	Returns real-time leave dashboard metrics for an employee formatted
-	exactly as per the e-HRMS colored card specification:
-	- Solid colored circular icon top
-	- Centered title
-	- Large bold number
-	- Colored outer border
-	- Available and taken breakdown
-	Works with ignore_permissions=True so any logged-in officer/employee can view their dashboard safely.
+	exactly as per the e-HRMS colored card specification.
+	Enforces strict role-based isolation on the employee list:
+	- General employees only see their own Employee ID.
+	- Approving officers see themselves and their direct subordinates.
+	- HR Admin / DDO / Dealing Assistant / Section Officer see all active staff.
 	"""
-	try:
-		user = frappe.session.user
-	except Exception:
-		user = "Administrator"
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context()
+	is_restricted_employee = (not has_full_access and not is_approver)
 
 	# 1. Determine Target Employee
-	if not employee:
-		try:
-			emp_by_user = frappe.db.get_value("Govt Employee", {"user_id": user, "status": "Active"}, "employee_id")
-			if emp_by_user:
-				employee = emp_by_user
-		except Exception:
-			pass
-
+	if is_restricted_employee and emp_id:
+		employee = emp_id
+	elif not employee:
+		employee = emp_id
 		if not employee:
 			try:
 				emp_by_email = frappe.db.get_value("Govt Employee", {"email_id": user, "status": "Active"}, "employee_id")
@@ -38,16 +31,7 @@ def get_employee_leave_dashboard(employee=None):
 					employee = emp_by_email
 			except Exception:
 				pass
-
-		if not employee:
-			try:
-				emp_by_id = frappe.db.get_value("Govt Employee", {"employee_id": user, "status": "Active"}, "employee_id")
-				if emp_by_id:
-					employee = emp_by_id
-			except Exception:
-				pass
-
-		if not employee:
+		if not employee and has_full_access:
 			try:
 				first_emp = frappe.get_all("Govt Employee", filters={"status": "Active"}, fields=["employee_id"], limit=1, ignore_permissions=True)
 				if first_emp:
@@ -55,14 +39,35 @@ def get_employee_leave_dashboard(employee=None):
 			except Exception:
 				pass
 
+	# 2. Fetch Allowed Employee List for Dropdown
 	try:
-		all_employees = frappe.get_all(
-			"Govt Employee",
-			filters={"status": "Active"},
-			fields=["employee_id", "employee_name", "designation", "office_unit"],
-			order_by="employee_id asc",
-			ignore_permissions=True
-		)
+		if is_restricted_employee:
+			all_employees = frappe.get_all(
+				"Govt Employee",
+				filters={"status": "Active", "employee_id": emp_id} if emp_id else {"user_id": user},
+				fields=["employee_id", "employee_name", "designation", "office_unit"],
+				ignore_permissions=True
+			)
+		elif is_approver and not has_full_access and emp_id:
+			all_employees = frappe.db.sql(
+				"""
+				SELECT employee_id, employee_name, designation, office_unit
+				FROM `tabGovt Employee`
+				WHERE status = 'Active'
+				  AND (employee_id = %s OR reports_to = %s OR leave_approver = %s)
+				ORDER BY employee_id ASC
+				""",
+				(emp_id, emp_id, emp_id),
+				as_dict=True
+			)
+		else:
+			all_employees = frappe.get_all(
+				"Govt Employee",
+				filters={"status": "Active"},
+				fields=["employee_id", "employee_name", "designation", "office_unit"],
+				order_by="employee_id asc",
+				ignore_permissions=True
+			)
 	except Exception:
 		all_employees = []
 
@@ -70,6 +75,7 @@ def get_employee_leave_dashboard(employee=None):
 		return {
 			"employee": {"employee_id": "EMP-001", "employee_name": "Government Official", "designation": "Staff", "office_unit": "Central Unit", "gender": "Male"},
 			"all_employees": all_employees,
+			"is_restricted_employee": is_restricted_employee,
 			"leave_cards": get_default_cards()
 		}
 
@@ -306,6 +312,7 @@ def get_employee_leave_dashboard(employee=None):
 				"gender": emp_doc.gender
 			},
 			"all_employees": all_employees,
+			"is_restricted_employee": is_restricted_employee,
 			"leave_cards": cards
 		}
 
@@ -314,8 +321,325 @@ def get_employee_leave_dashboard(employee=None):
 		return {
 			"employee": {"employee_id": employee, "employee_name": "Official", "designation": "Staff", "office_unit": "Central Unit", "gender": "Male"},
 			"all_employees": all_employees,
+			"is_restricted_employee": is_restricted_employee,
 			"leave_cards": get_default_cards()
 		}
+
+
+@frappe.whitelist()
+def get_pending_approvals_dashboard():
+	"""
+	Returns all pending approval applications for the logged-in Approving Authority / Officer
+	along with applicant details and exact Reason / Purpose, plus the user's own submitted
+	applications and who they are pending with.
+	"""
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context()
+	can_approve_anything = bool(has_full_access or is_approver)
+	is_admin = "Administrator" in roles or "System Manager" in roles or "Govt HR Admin" in roles
+	is_ddo = "Drawing and Disbursing Officer" in roles
+	is_so = "Section Officer" in roles
+	is_da = "Dealing Assistant" in roles
+	is_ro = "Reporting Officer" in roles
+	is_ca = "Competent Authority" in roles
+	is_co = "Controlling Officer" in roles
+
+	pending_approvals = []
+	my_applications = []
+	counts = {"total": 0, "leave": 0, "cea": 0, "tour": 0, "paybill": 0}
+
+	# -------------------------------------------------------------
+	# 1. CCS Leave Applications Pending Approval
+	# -------------------------------------------------------------
+	try:
+		leave_rows = frappe.get_all(
+			"CCS Leave Application",
+			filters={"docstatus": 0, "status": ["in", ["Applied", "Scrutinized", "Recommended"]]},
+			fields=[
+				"name", "employee", "employee_name", "designation", "leave_type",
+				"from_date", "to_date", "total_days", "reason_for_leave",
+				"workflow_state", "status", "reports_to", "leave_approver", "owner"
+			],
+			order_by="modified desc",
+			ignore_permissions=True
+		)
+		for row in leave_rows:
+			state = row.workflow_state or row.status or "Applied"
+			is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+
+			# Track user's own pending applications
+			if is_own:
+				pending_with = row.reports_to if state in ("Applied", "Scrutinized") else row.leave_approver
+				pending_with_name = frappe.db.get_value("Govt Employee", pending_with, "employee_name") if pending_with else "Approving Authority"
+				my_applications.append({
+					"doctype": "CCS Leave Application",
+					"route": f"/desk/ccs-leave-application/{row.name}",
+					"name": row.name,
+					"module_label": "CCS Leave",
+					"summary": f"{row.leave_type} ({row.total_days or 1}d: {row.from_date} to {row.to_date})",
+					"reason": row.reason_for_leave or "—",
+					"stage": state,
+					"pending_with": f"{pending_with_name or pending_with or 'RO/SA'}"
+				})
+				continue  # Zero self-approval: never show own application in pending_approvals
+
+			needs_my_action = False
+			action_needed = ""
+
+			if state in ("Applied", "Scrutinized"):
+				if is_admin or (is_ro and emp_id and row.reports_to == emp_id):
+					needs_my_action = True
+					action_needed = "Pending RO Recommendation"
+				elif is_da and state == "Applied":
+					needs_my_action = True
+					action_needed = "Pending DA Scrutiny"
+			elif state == "Recommended":
+				if is_admin or ((is_ca or is_co) and emp_id and row.leave_approver == emp_id):
+					needs_my_action = True
+					action_needed = "Pending Sanction"
+
+			if needs_my_action:
+				pending_approvals.append({
+					"doctype": "CCS Leave Application",
+					"route": f"/desk/ccs-leave-application/{row.name}",
+					"name": row.name,
+					"module_label": "CCS Leave",
+					"applicant_id": row.employee,
+					"applicant_name": row.employee_name or row.employee,
+					"designation": row.designation or "",
+					"summary": f"{row.leave_type} ({row.total_days or 1}d: {row.from_date} to {row.to_date})",
+					"reason": row.reason_for_leave or "No reason specified",
+					"stage": state,
+					"action_needed": action_needed
+				})
+				counts["leave"] += 1
+	except Exception as e:
+		frappe.log_error(f"Pending Leave Dashboard Error: {e}")
+
+	# -------------------------------------------------------------
+	# 2. CEA Claims Pending Approval
+	# -------------------------------------------------------------
+	try:
+		if frappe.db.exists("DocType", "CEA Claim"):
+			cea_rows = frappe.get_all(
+				"CEA Claim",
+				filters={"docstatus": 0},
+				fields=[
+					"name", "employee", "employee_name", "designation", "academic_year",
+					"no_of_children", "total_amount_claimed", "verification_remarks",
+					"workflow_state", "status", "owner"
+				],
+				order_by="modified desc",
+				ignore_permissions=True
+			)
+			for row in cea_rows:
+				state = row.workflow_state or row.status or "Claim Drafted"
+				if state in ("Sanctioned for Payment", "Sanctioned & Passed", "Rejected"):
+					continue
+				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+				if is_own:
+					my_applications.append({
+						"doctype": "CEA Claim",
+						"route": f"/desk/cea-claim/{row.name}",
+						"name": row.name,
+						"module_label": "CEA Claim",
+						"summary": f"AY {row.academic_year or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": row.verification_remarks or f"Children Education Allowance ({row.no_of_children or 1} child)",
+						"stage": state,
+						"pending_with": "Dealing Assistant" if state == "Claim Drafted" else "DDO"
+					})
+					continue
+
+				needs_my_action = False
+				action_needed = ""
+				if state == "Claim Drafted" and (is_admin or is_da):
+					needs_my_action = True
+					action_needed = "Pending Office Scrutiny"
+				elif state == "Scrutinized by Office" and (is_admin or is_ddo):
+					needs_my_action = True
+					action_needed = "Pending DDO Sanction"
+
+				if needs_my_action:
+					pending_approvals.append({
+						"doctype": "CEA Claim",
+						"route": f"/desk/cea-claim/{row.name}",
+						"name": row.name,
+						"module_label": "CEA Claim",
+						"applicant_id": row.employee,
+						"applicant_name": row.employee_name or row.employee,
+						"designation": row.designation or "",
+						"summary": f"AY {row.academic_year or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": row.verification_remarks or f"Children Education Allowance ({row.no_of_children or 1} child)",
+						"stage": state,
+						"action_needed": action_needed
+					})
+					counts["cea"] += 1
+	except Exception as e:
+		frappe.log_error(f"Pending CEA Dashboard Error: {e}")
+
+	# -------------------------------------------------------------
+	# 3. Tour Movement Orders & TA/DA Claims Pending Approval
+	# -------------------------------------------------------------
+	try:
+		if frappe.db.exists("DocType", "Tour Movement Order"):
+			tmo_rows = frappe.get_all(
+				"Tour Movement Order",
+				filters={"docstatus": 0},
+				fields=[
+					"name", "employee", "employee_name", "designation", "station_from",
+					"station_to", "departure_date", "return_date", "purpose_of_duty",
+					"workflow_state", "status", "owner"
+				],
+				order_by="modified desc",
+				ignore_permissions=True
+			)
+			for row in tmo_rows:
+				state = row.workflow_state or row.status or "Applied"
+				if state in ("Sanctioned", "Approved", "Rejected"):
+					continue
+				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+				if is_own:
+					my_applications.append({
+						"doctype": "Tour Movement Order",
+						"route": f"/desk/tour-movement-order/{row.name}",
+						"name": row.name,
+						"module_label": "Tour Order",
+						"summary": f"{row.station_from or ''} → {row.station_to or ''} ({row.departure_date or ''})",
+						"reason": row.purpose_of_duty or "Official Tour",
+						"stage": state,
+						"pending_with": "Controlling Officer / SO"
+					})
+					continue
+
+				if is_admin or is_co or is_so or is_ro:
+					pending_approvals.append({
+						"doctype": "Tour Movement Order",
+						"route": f"/desk/tour-movement-order/{row.name}",
+						"name": row.name,
+						"module_label": "Tour Order",
+						"applicant_id": row.employee,
+						"applicant_name": row.employee_name or row.employee,
+						"designation": row.designation or "",
+						"summary": f"{row.station_from or ''} → {row.station_to or ''} ({row.departure_date or ''})",
+						"reason": row.purpose_of_duty or "Official Duty Tour",
+						"stage": state,
+						"action_needed": "Pending Tour Approval"
+					})
+					counts["tour"] += 1
+
+		if frappe.db.exists("DocType", "TADA Final Claim"):
+			tada_rows = frappe.get_all(
+				"TADA Final Claim",
+				filters={"docstatus": 0},
+				fields=[
+					"name", "employee", "employee_name", "designation", "station_from",
+					"station_to", "dep_date", "return_date", "total_amount_claimed",
+					"workflow_state", "status", "owner"
+				],
+				order_by="modified desc",
+				ignore_permissions=True
+			)
+			for row in tada_rows:
+				state = row.workflow_state or row.status or "Claim Drafted"
+				if state in ("Sanctioned for Payment", "Sanctioned & Passed", "Rejected"):
+					continue
+				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+				if is_own:
+					my_applications.append({
+						"doctype": "TADA Final Claim",
+						"route": f"/desk/tada-final-claim/{row.name}",
+						"name": row.name,
+						"module_label": "TA/DA Claim",
+						"summary": f"{row.station_from or ''} → {row.station_to or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": f"Official Tour Reimbursement ({row.dep_date or ''} to {row.return_date or ''})",
+						"stage": state,
+						"pending_with": "DA / CO / DDO"
+					})
+					continue
+
+				needs_my_action = False
+				action_needed = ""
+				if state == "Claim Drafted" and (is_admin or is_da):
+					needs_my_action = True
+					action_needed = "Pending DA Audit"
+				elif state == "Scrutinized by Office" and (is_admin or is_co):
+					needs_my_action = True
+					action_needed = "Pending CO Countersign"
+				elif state == "Countersigned by Controlling Officer" and (is_admin or is_ddo):
+					needs_my_action = True
+					action_needed = "Pending DDO Sanction"
+
+				if needs_my_action:
+					pending_approvals.append({
+						"doctype": "TADA Final Claim",
+						"route": f"/desk/tada-final-claim/{row.name}",
+						"name": row.name,
+						"module_label": "TA/DA Claim",
+						"applicant_id": row.employee,
+						"applicant_name": row.employee_name or row.employee,
+						"designation": row.designation or "",
+						"summary": f"{row.station_from or ''} → {row.station_to or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": f"Official Tour TA/DA ({row.dep_date or ''} to {row.return_date or ''})",
+						"stage": state,
+						"action_needed": action_needed
+					})
+					counts["tour"] += 1
+	except Exception as e:
+		frappe.log_error(f"Pending Tour Dashboard Error: {e}")
+
+	# -------------------------------------------------------------
+	# 4. Govt Pay Bills Pending Verification / Sanction
+	# -------------------------------------------------------------
+	try:
+		if (is_admin or is_so or is_ddo or is_da) and frappe.db.exists("DocType", "Govt Pay Bill"):
+			pb_rows = frappe.get_all(
+				"Govt Pay Bill",
+				filters={"docstatus": 0},
+				fields=["name", "bill_type", "office_unit", "month", "year", "workflow_state"],
+				order_by="modified desc",
+				ignore_permissions=True
+			)
+			for row in pb_rows:
+				state = row.workflow_state or "Draft"
+				if state == "Sanctioned & Passed":
+					continue
+				needs_my_action = False
+				action_needed = ""
+				if state in ("Draft", "Returned to Maker") and (is_admin or is_da):
+					needs_my_action = True
+					action_needed = "Pending Submission"
+				elif state == "Under Verification" and (is_admin or is_so):
+					needs_my_action = True
+					action_needed = "Pending SO Verification"
+				elif state == "Recommended for Sanction" and (is_admin or is_ddo):
+					needs_my_action = True
+					action_needed = "Pending DDO Sanction"
+
+				if needs_my_action:
+					pending_approvals.append({
+						"doctype": "Govt Pay Bill",
+						"route": f"/desk/govt-pay-bill/{row.name}",
+						"name": row.name,
+						"module_label": "Pay Bill",
+						"applicant_id": row.office_unit or "HQ ATVP",
+						"applicant_name": row.office_unit or "HQ ATVP",
+						"designation": row.bill_type or "Monthly Pay Bill",
+						"summary": f"{row.month or ''} {row.year or ''}",
+						"reason": f"{row.bill_type or 'Monthly Pay Bill'} for {row.month or ''} {row.year or ''}",
+						"stage": state,
+						"action_needed": action_needed
+					})
+					counts["paybill"] += 1
+	except Exception as e:
+		frappe.log_error(f"Pending PayBill Dashboard Error: {e}")
+
+	counts["total"] = len(pending_approvals)
+	return {
+		"is_approver": can_approve_anything,
+		"user_emp": emp_id,
+		"counts": counts,
+		"pending_approvals": pending_approvals,
+		"my_applications": my_applications
+	}
 
 def get_default_cards():
 	return [
