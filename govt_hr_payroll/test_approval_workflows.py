@@ -140,6 +140,7 @@ def run_workflow_ai_agent():
 
 		suite2_results["passed"] = True
 		# Cleanup test doc
+		frappe.db.delete("DO Part Two Order", {"leave_application": test_app.name})
 		frappe.db.delete("CCS Leave Ledger Entry", {"reference_name": test_app.name})
 		frappe.db.delete("CCS Leave Application", {"name": test_app.name})
 		frappe.db.commit()

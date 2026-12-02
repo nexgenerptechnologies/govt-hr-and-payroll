@@ -462,9 +462,11 @@ class CCSLeaveApplication(Document):
 	def create_do_part_two_order(self):
 		existing = frappe.db.exists("DO Part Two Order", {"leave_application": self.name})
 		if not existing:
+			today_str = frappe.utils.today()
 			do_order = frappe.new_doc("DO Part Two Order")
-			do_order.order_date = frappe.utils.today()
-			do_order.office_unit = self.office_unit
+			do_order.order_no = f"DO-II/{frappe.utils.getdate(today_str).year}/{self.name}"
+			do_order.order_date = today_str
+			do_order.office_unit = self.office_unit or "HQ ATVP"
 			do_order.leave_application = self.name
 			do_order.employee = self.employee
 			do_order.sanction_text = (
