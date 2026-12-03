@@ -353,7 +353,7 @@ def get_pending_approvals_dashboard():
 	try:
 		leave_rows = frappe.get_all(
 			"CCS Leave Application",
-			filters={"docstatus": 0, "status": ["in", ["Applied", "Scrutinized", "Recommended"]]},
+			filters={"docstatus": 0},
 			fields=[
 				"name", "employee", "employee_name", "designation", "leave_type",
 				"from_date", "to_date", "total_days", "reason_for_leave",
@@ -364,6 +364,8 @@ def get_pending_approvals_dashboard():
 		)
 		for row in leave_rows:
 			state = row.workflow_state or row.status or "Applied"
+			if state in ("Sanctioned", "Sanctioned by Competent Authority", "Rejected", "Cancelled"):
+				continue
 			is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
 
 			# Track user's own pending applications
@@ -392,7 +394,7 @@ def get_pending_approvals_dashboard():
 				elif is_da and state == "Applied":
 					needs_my_action = True
 					action_needed = "Pending DA Scrutiny"
-			elif state == "Recommended":
+			elif state in ("Recommended", "Recommended by RO"):
 				if is_admin or ((is_ca or is_co) and emp_id and row.leave_approver == emp_id):
 					needs_my_action = True
 					action_needed = "Pending Sanction"
