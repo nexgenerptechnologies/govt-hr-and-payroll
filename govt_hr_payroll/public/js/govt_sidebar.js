@@ -62,18 +62,29 @@ a[href*="/desk#Flow"] {
 	max-width: 285px !important;
 	flex: 0 0 285px !important;
 	overflow: visible !important;
-	overflow-y: hidden !important;
+	overflow-y: visible !important;
 	max-height: none !important;
 	height: auto !important;
+	min-height: auto !important;
 }
 
 .body-sidebar .sidebar-items,
 .body-sidebar-top,
+.body-sidebar-bottom,
 .desk-sidebar .sidebar-items,
 .sidebar-items,
-.sidebar-menu {
+.sidebar-menu,
+.body-sidebar div,
+.body-sidebar nav,
+.body-sidebar ul,
+.desk-sidebar div,
+.desk-sidebar nav,
+.desk-sidebar ul,
+.layout-side-section div,
+.layout-side-section nav,
+.layout-side-section ul {
 	overflow: visible !important;
-	overflow-y: hidden !important;
+	overflow-y: visible !important;
 	max-height: none !important;
 	height: auto !important;
 }
@@ -87,8 +98,8 @@ a[href*="/desk#Flow"] {
 .sidebar-item {
 	display: flex !important;
 	align-items: center !important;
-	padding: 7px 10px !important;
-	margin: 3px 6px !important;
+	padding: 5px 10px !important;
+	margin: 2px 6px !important;
 	border-radius: 8px !important;
 	text-decoration: none !important;
 	font-weight: 500 !important;
