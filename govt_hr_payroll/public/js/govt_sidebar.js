@@ -53,6 +53,7 @@ a[href*="/desk#Flow"] {
 .desk-sidebar,
 .standard-sidebar,
 .body-sidebar,
+.body-sidebar-container,
 [data-page-route] .layout-side-section,
 .page-container .layout-side-section,
 .standard-sidebar-section {
@@ -60,8 +61,21 @@ a[href*="/desk#Flow"] {
 	min-width: 285px !important;
 	max-width: 285px !important;
 	flex: 0 0 285px !important;
-	overflow: hidden !important;
+	overflow: visible !important;
 	overflow-y: hidden !important;
+	max-height: none !important;
+	height: auto !important;
+}
+
+.body-sidebar .sidebar-items,
+.body-sidebar-top,
+.desk-sidebar .sidebar-items,
+.sidebar-items,
+.sidebar-menu {
+	overflow: visible !important;
+	overflow-y: hidden !important;
+	max-height: none !important;
+	height: auto !important;
 }
 
 /* Sidebar Item Container */
