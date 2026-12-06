@@ -681,7 +681,34 @@ a[href*="do-part" i] .sidebar-item-icon {
 	background-color: #eff6ff !important;
 	color: #1d4ed8 !important;
 }
-`;
+` + ((typeof frappe !== "undefined" && frappe.session && frappe.session.user && frappe.session.user !== "Administrator") ? `
+/* ==========================================================================
+   7. HIDE SIDEBAR HEADER MENU (Modules, Apps, Edit Sidebar, Help) FOR NON-ADMINISTRATORS
+   ========================================================================== */
+.body-sidebar .sidebar-header-menu,
+.body-sidebar .body-sidebar-top .dropdown-menu,
+.body-sidebar .sidebar-header .dropdown-menu,
+.body-sidebar .sidebar-header .dropdown-toggle::after,
+.body-sidebar .body-sidebar-top > .dropdown > .dropdown-menu,
+.body-sidebar .sidebar-header svg.es-icon-down,
+.body-sidebar .sidebar-header [data-toggle="dropdown"],
+.body-sidebar .app-switcher-menu,
+.body-sidebar .sidebar-menu-dropdown,
+.body-sidebar [data-action="edit_sidebar"],
+.body-sidebar [data-label="Edit Sidebar"],
+.body-sidebar [data-label="Help"],
+.body-sidebar [data-label="Modules"],
+.body-sidebar [data-label="Apps"] {
+	display: none !important;
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+.body-sidebar .sidebar-header,
+.body-sidebar .body-sidebar-top > .dropdown > button {
+	pointer-events: none !important;
+	cursor: default !important;
+}
+` : ``);
 	}
 
 	// 2. ENHANCE AND COLORIZE SIDEBAR (DYNAMIC VIBRANT BADGES, NO ELLIPSIS, NO FLOW, NO SCROLLBAR)
