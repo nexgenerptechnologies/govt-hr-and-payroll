@@ -581,11 +581,17 @@ a[href*="do-part" i] .sidebar-item-icon {
 /* ==========================================================================
    6. PURE-CSS EXECUTIVE WORKSPACE ENHANCEMENTS (ZERO JS OVERHEAD)
    ========================================================================== */
+.layout-main-section-wrapper,
+.layout-main-section,
+.workspace-main {
+	background-color: #f8fafc !important;
+}
 .layout-main-section .codex-editor__redactor,
 .workspace-main .codex-editor__redactor {
-	max-width: 1180px !important;
+	max-width: 100% !important;
+	width: 100% !important;
 	margin: 0 auto !important;
-	padding-bottom: 36px !important;
+	padding: 8px 20px 36px 20px !important;
 }
 .layout-main-section .ce-block__content {
 	max-width: 100% !important;
@@ -609,7 +615,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 }
 .govt-ehrms-cards-container {
 	display: grid !important;
-	grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)) !important;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
 	gap: 12px !important;
 }
 .govt-ehrms-card {
@@ -647,15 +653,18 @@ a[href*="do-part" i] .sidebar-item-icon {
 .links-widget-box {
 	background: #ffffff !important;
 	border: 1px solid #e2e8f0 !important;
+	border-top: 3px solid #2563eb !important;
 	border-radius: 12px !important;
 	padding: 14px 16px !important;
 	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
-	height: 100% !important;
+	height: auto !important;
 }
 .links-widget-box .widget-head {
-	border-bottom: 1px solid #f1f5f9 !important;
-	padding-bottom: 8px !important;
-	margin-bottom: 8px !important;
+	background: #f8fafc !important;
+	border-bottom: 1px solid #e2e8f0 !important;
+	margin: -14px -16px 10px -16px !important;
+	padding: 10px 16px !important;
+	border-radius: 9px 9px 0 0 !important;
 }
 .links-widget-box .widget-title {
 	font-size: 13.5px !important;
