@@ -598,6 +598,19 @@ a[href*="/desk#Flow"] {
 					}
 				}
 			});
+
+			// Hide extra My Settings tabs below Profile (keep only Profile -> Change Password)
+			const hiddenTabs = ["email", "appearance", "preferences", "lists", "forms", "reports", "session defaults", "keyboard shortcuts"];
+			dlg.querySelectorAll("a, button, li, div, span").forEach(function (el) {
+				if (el.children.length > 2) return;
+				const ttxt = (el.textContent || "").trim().toLowerCase();
+				if (hiddenTabs.includes(ttxt)) {
+					const tabRow = el.closest("li, a, button, .settings-tab, .nav-item") || el;
+					if (tabRow && tabRow !== dlg) {
+						tabRow.style.setProperty("display", "none", "important");
+					}
+				}
+			});
 		});
 	}
 
