@@ -491,109 +491,29 @@ a[href*="employee" i] .sidebar-item-icon {
 }
 
 /* White SVG only inside colored module badges */
-.govt-badge-home .sidebar-item-icon svg,
-.govt-badge-payroll .sidebar-item-icon svg,
-.govt-badge-tax .sidebar-item-icon svg,
-.govt-badge-leave .sidebar-item-icon svg,
-.govt-badge-claim .sidebar-item-icon svg,
-.govt-badge-tour .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Home"] .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Payroll"] .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Income Tax"] .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Leave Management"] .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Claims & Reimbursements"] .sidebar-item-icon svg,
-.standard-sidebar-item[item-name="Tour TA & DA"] .sidebar-item-icon svg,
-a[href*="govt-masters" i] .sidebar-item-icon svg,
-a[href*="govt-payroll" i] .sidebar-item-icon svg,
-a[href*="govt-income-tax" i] .sidebar-item-icon svg,
-a[href*="govt-leave-management" i] .sidebar-item-icon svg,
-a[href*="govt-claims" i] .sidebar-item-icon svg,
-a[href*="govt-tour-ta-da" i] .sidebar-item-icon svg {
+.sidebar-item-icon[data-govt-color] svg {
 	stroke: #ffffff !important;
 	color: #ffffff !important;
 }
 
-/* Home */
-.standard-sidebar-item[item-name="Home"] .sidebar-item-icon,
-.govt-badge-home .sidebar-item-icon,
-a[href*="govt-masters" i] .sidebar-item-icon,
-a[href$="/desk"] .sidebar-item-icon {
+/* Distinct Per-Icon Colors (directly on .sidebar-item-icon, immune to ancestor classes) */
+.sidebar-item-icon[data-govt-color="home"] {
 	background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
 }
-
-/* Payroll */
-.standard-sidebar-item[item-name="Payroll"] .sidebar-item-icon,
-.govt-badge-payroll .sidebar-item-icon,
-a[href*="govt-payroll" i] .sidebar-item-icon {
+.sidebar-item-icon[data-govt-color="payroll"] {
 	background: linear-gradient(135deg, #10b981, #059669) !important;
 }
-
-/* Income Tax */
-.standard-sidebar-item[item-name="Income Tax"] .sidebar-item-icon,
-.govt-badge-tax .sidebar-item-icon,
-a[href*="govt-income-tax" i] .sidebar-item-icon {
+.sidebar-item-icon[data-govt-color="tax"] {
 	background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
 }
-
-/* Leave Management */
-.standard-sidebar-item[item-name="Leave Management"] .sidebar-item-icon,
-.govt-badge-leave .sidebar-item-icon,
-a[href*="govt-leave-management" i] .sidebar-item-icon {
+.sidebar-item-icon[data-govt-color="leave"] {
 	background: linear-gradient(135deg, #f43f5e, #be123c) !important;
 }
-
-/* Claims & Reimbursements */
-.standard-sidebar-item[item-name="Claims & Reimbursements"] .sidebar-item-icon,
-.govt-badge-claim .sidebar-item-icon,
-a[href*="govt-claims" i] .sidebar-item-icon {
+.sidebar-item-icon[data-govt-color="claim"] {
 	background: linear-gradient(135deg, #06b6d4, #0e7490) !important;
 }
-
-/* Tour TA & DA */
-.standard-sidebar-item[item-name="Tour TA & DA"] .sidebar-item-icon,
-.govt-badge-tour .sidebar-item-icon,
-a[href*="govt-tour-ta-da" i] .sidebar-item-icon {
+.sidebar-item-icon[data-govt-color="tour"] {
 	background: linear-gradient(135deg, #f59e0b, #b45309) !important;
-}
-
-/* Pay Bill (Monthly Payroll) */
-[item-name*="Pay Bill" i] .sidebar-item-icon,
-[data-id*="Pay Bill" i] .sidebar-item-icon,
-.govt-badge-paybill .sidebar-item-icon,
-a[href*="pay-bill" i] .sidebar-item-icon {
-	background: linear-gradient(135deg, #22c55e, #15803d) !important;
-}
-
-/* Supplementary Pay Bill */
-[item-name*="Supplementary" i] .sidebar-item-icon,
-[data-id*="Supplementary" i] .sidebar-item-icon,
-.govt-badge-supp .sidebar-item-icon,
-a[href*="supplementary" i] .sidebar-item-icon {
-	background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
-}
-
-/* Due-Drawn Arrears */
-[item-name*="Due-Drawn" i] .sidebar-item-icon,
-[data-id*="Due-Drawn" i] .sidebar-item-icon,
-.govt-badge-arrear .sidebar-item-icon,
-a[href*="due-drawn" i] .sidebar-item-icon,
-a[href*="arrear" i] .sidebar-item-icon {
-	background: linear-gradient(135deg, #6366f1, #4338ca) !important;
-}
-
-/* Income Tax Statement */
-[item-name*="Income Tax Stat" i] .sidebar-item-icon,
-[data-id*="Income Tax Stat" i] .sidebar-item-icon,
-.govt-badge-taxstmt .sidebar-item-icon {
-	background: linear-gradient(135deg, #a855f7, #7e22ce) !important;
-}
-
-/* DO Part II Order */
-[item-name*="DO Part" i] .sidebar-item-icon,
-[data-id*="DO Part" i] .sidebar-item-icon,
-.govt-badge-dopart .sidebar-item-icon,
-a[href*="do-part" i] .sidebar-item-icon {
-	background: linear-gradient(135deg, #ec4899, #be185d) !important;
 }
 
 /* ==========================================================================
@@ -821,57 +741,56 @@ a[href*="do-part" i] .sidebar-item-icon {
 			});
 		}
 
-		// 3. Re-apply colorful badges strictly to individual sidebar items (never outer containers)
+		// 3. Apply distinct color attribute directly on each item's .sidebar-item-icon
 		sidebarContainer.querySelectorAll(".standard-sidebar-item, a.sidebar-item").forEach(function (el) {
 			if (el.querySelector(".standard-sidebar-item, a.sidebar-item")) return;
-			el.classList.remove("govt-badge-home", "govt-badge-payroll", "govt-badge-tax", "govt-badge-leave", "govt-badge-claim", "govt-badge-tour");
+			const iconEl = el.querySelector(".sidebar-item-icon");
+			if (!iconEl) return;
 
 			const labelEl = el.querySelector(".sidebar-item-label");
 			const text = ((labelEl ? labelEl.innerText : "") || el.getAttribute("item-name") || el.getAttribute("data-id") || "").toLowerCase().trim();
-			const href = (el.getAttribute("href") || "").toLowerCase();
 
-			if (text === "home" || href.includes("govt-masters") || href.endsWith("/desk")) {
-				el.classList.add("govt-badge-home");
-			} else if (text === "payroll" || href.includes("govt-payroll")) {
-				el.classList.add("govt-badge-payroll");
-			} else if (text === "income tax" || href.includes("govt-income-tax")) {
-				el.classList.add("govt-badge-tax");
-			} else if (text.includes("leave") || href.includes("govt-leave-management")) {
-				el.classList.add("govt-badge-leave");
-			} else if (text.includes("claim") || href.includes("govt-claims")) {
-				el.classList.add("govt-badge-claim");
-			} else if (text.includes("tour") || href.includes("govt-tour-ta-da")) {
-				el.classList.add("govt-badge-tour");
+			if (text === "home") {
+				iconEl.setAttribute("data-govt-color", "home");
+			} else if (text === "payroll") {
+				iconEl.setAttribute("data-govt-color", "payroll");
+			} else if (text === "income tax") {
+				iconEl.setAttribute("data-govt-color", "tax");
+			} else if (text.includes("leave")) {
+				iconEl.setAttribute("data-govt-color", "leave");
+			} else if (text.includes("claim")) {
+				iconEl.setAttribute("data-govt-color", "claim");
+			} else if (text.includes("tour")) {
+				iconEl.setAttribute("data-govt-color", "tour");
 			}
 		});
 
 		// 4. For non-Administrator users: hide 'Manage Dock' and simplify 'My Settings -> Profile' (keep Change Password)
 		if (frappe.session && frappe.session.user && frappe.session.user !== "Administrator") {
-			document.querySelectorAll(".body-sidebar .dropdown-item, .body-sidebar-bottom .dropdown-item, .dropdown-menu .dropdown-item").forEach(function (item) {
-				const txt = (item.innerText || "").trim().toLowerCase();
+			document.querySelectorAll(".dropdown-menu a, .dropdown-menu button, .dropdown-menu li, .dropdown-menu div, .popover a, .popover button, .body-sidebar a, .body-sidebar button, .body-sidebar li").forEach(function (item) {
+				if (item.children.length > 2) return;
+				const txt = (item.textContent || "").trim().toLowerCase();
 				if (txt === "manage dock") {
 					item.style.display = "none";
 				}
 			});
 
-			const openModal = document.querySelector(".modal.show, .modal.in");
-			if (openModal) {
-				const modalTitle = (openModal.querySelector(".modal-title, .settings-sidebar-title, h4, h5") || {}).innerText || "";
-				if (modalTitle.toLowerCase().includes("my settings") || openModal.innerText.includes("Change Password")) {
-					openModal.querySelectorAll("button, a").forEach(function (btn) {
-						const btxt = (btn.innerText || "").trim().toLowerCase();
-						if (btxt === "view full profile" || btxt === "save") {
-							btn.style.display = "none";
-						}
-					});
-					openModal.querySelectorAll(".frappe-control").forEach(function (ctrl) {
-						const df = (ctrl.getAttribute("data-fieldname") || "").toLowerCase();
-						if (["first_name", "middle_name", "last_name", "username"].includes(df)) {
-							ctrl.style.display = "none";
-						}
-					});
-				}
-			}
+			document.querySelectorAll('[role="dialog"], .modal.show, .modal.in, .dialog-box').forEach(function (dlg) {
+				if (!dlg.innerText || !dlg.innerText.includes("Change Password")) return;
+				dlg.querySelectorAll("button, a").forEach(function (btn) {
+					const btxt = (btn.textContent || "").trim().toLowerCase();
+					if (btxt === "view full profile" || btxt === "save") {
+						btn.style.display = "none";
+					}
+				});
+				dlg.querySelectorAll("label, .control-label, span").forEach(function (lbl) {
+					const ltxt = (lbl.textContent || "").replace("*", "").trim().toLowerCase();
+					if (["first name", "middle name", "last name", "username"].includes(ltxt)) {
+						const wrap = lbl.closest(".frappe-control, .form-group, .field-wrapper") || lbl.parentElement;
+						if (wrap) wrap.style.display = "none";
+					}
+				});
+			});
 		}
 	}
 

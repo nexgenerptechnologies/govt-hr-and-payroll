@@ -1493,102 +1493,119 @@ a[href*="do-part" i] .sidebar-item-icon {
 		});
 	}
 
+	function renderPendingApprovals(res) {
+		if (!approvalsBox || !res) return;
+		const esc = (s) => frappe.utils.escape_html(String(s || ''));
+		let html = '';
+
+		if (res.is_approver) {
+			const c = res.counts || {};
+			const items = res.pending_approvals || [];
+			html += `
+				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+					<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+						<div style="font-size:14px;font-weight:700;color:#1e293b;">📋 Pending Approvals & Action Inbox</div>
+						<div style="display:flex;gap:6px;flex-wrap:wrap;">
+							<span style="background:${c.total > 0 ? '#dc2626' : '#16a34a'};color:#fff;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700;">Total Pending: ${c.total || 0}</span>
+							${c.leave ? `<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Leave: ${c.leave}</span>` : ''}
+							${c.cea ? `<span style="background:#ccfbf1;color:#115e59;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">CEA: ${c.cea}</span>` : ''}
+							${c.tour ? `<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Tour TA/DA: ${c.tour}</span>` : ''}
+							${c.paybill ? `<span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Pay Bill: ${c.paybill}</span>` : ''}
+						</div>
+					</div>`;
+
+			if (items.length === 0) {
+				html += `<div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;color:#166534;font-size:12px;font-weight:500;">✅ No applications pending your approval right now.</div>`;
+			} else {
+				html += `
+					<div style="overflow-x:auto;">
+						<table class="table table-bordered" style="margin:0;font-size:12px;">
+							<thead>
+								<tr style="background:#f8fafc;color:#334155;">
+									<th>Module</th>
+									<th>Applicant</th>
+									<th>Details</th>
+									<th>Reason / Purpose</th>
+									<th>Pending Stage</th>
+									<th style="text-align:center;">Action</th>
+								</tr>
+							</thead>
+							<tbody>`;
+				items.forEach(function(item) {
+					html += `
+						<tr>
+							<td><span style="font-weight:700;color:#1d4ed8;">${esc(item.module_label)}</span></td>
+							<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
+							<td>${esc(item.summary)}</td>
+							<td style="max-width:260px;white-space:normal;"><b>${esc(item.reason)}</b></td>
+							<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.action_needed || item.stage)}</span></td>
+							<td style="text-align:center;vertical-align:middle;">
+								<a href="${esc(item.route)}" class="btn btn-xs btn-primary" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;">Review & Act →</a>
+							</td>
+						</tr>`;
+				});
+				html += `</tbody></table></div>`;
+			}
+			html += `</div>`;
+		}
+
+		const myItems = res.my_applications || [];
+		if (myItems.length > 0) {
+			html += `
+				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">📤 My Pending Applications & Live Status (${myItems.length})</div>
+					<div style="overflow-x:auto;">
+						<table class="table table-bordered" style="margin:0;font-size:12px;">
+							<thead>
+								<tr style="background:#f8fafc;color:#334155;">
+									<th>Module</th>
+									<th>Details</th>
+									<th>Reason / Purpose</th>
+									<th>Current Stage</th>
+									<th>Pending With</th>
+									<th style="text-align:center;">View</th>
+								</tr>
+							</thead>
+							<tbody>`;
+			myItems.forEach(function(item) {
+				html += `
+					<tr>
+						<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
+						<td>${esc(item.summary)}</td>
+						<td style="max-width:240px;white-space:normal;">${esc(item.reason)}</td>
+						<td><span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
+						<td><b>${esc(item.pending_with)}</b></td>
+						<td style="text-align:center;">
+							<a href="${esc(item.route)}" class="btn btn-xs btn-default" style="font-weight:600;border-radius:5px;">View</a>
+						</td>
+					</tr>`;
+			});
+			html += `</tbody></table></div></div>`;
+		}
+
+		approvalsBox.innerHTML = html;
+	}
+
 	function loadPendingApprovals() {
 		if (!approvalsBox) return;
+		const cacheKey = 'govt_pending_cache_' + ((frappe.session && frappe.session.user) || 'user');
+		try {
+			const cached = sessionStorage.getItem(cacheKey);
+			if (cached) {
+				renderPendingApprovals(JSON.parse(cached));
+			} else {
+				approvalsBox.innerHTML = `<div style="padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#64748b;font-size:12px;">⏳ Checking Pending Approvals...</div>`;
+			}
+		} catch (e) {}
+
 		frappe.call({
 			method: 'govt_hr_payroll.govt_leave_management.leave_dashboard.get_pending_approvals_dashboard',
 			callback: function(r) {
 				if (!r || !r.message) return;
-				const res = r.message;
-				const esc = (s) => frappe.utils.escape_html(String(s || ''));
-				let html = '';
-
-				if (res.is_approver) {
-					const c = res.counts || {};
-					const items = res.pending_approvals || [];
-					html += `
-						<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-							<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-								<div style="font-size:14px;font-weight:700;color:#1e293b;">📋 Pending Approvals & Action Inbox</div>
-								<div style="display:flex;gap:6px;flex-wrap:wrap;">
-									<span style="background:${c.total > 0 ? '#dc2626' : '#16a34a'};color:#fff;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700;">Total Pending: ${c.total || 0}</span>
-									${c.leave ? `<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Leave: ${c.leave}</span>` : ''}
-									${c.cea ? `<span style="background:#ccfbf1;color:#115e59;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">CEA: ${c.cea}</span>` : ''}
-									${c.tour ? `<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Tour TA/DA: ${c.tour}</span>` : ''}
-									${c.paybill ? `<span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">Pay Bill: ${c.paybill}</span>` : ''}
-								</div>
-							</div>`;
-
-					if (items.length === 0) {
-						html += `<div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;color:#166534;font-size:12px;font-weight:500;">✅ No applications pending your approval right now.</div>`;
-					} else {
-						html += `
-							<div style="overflow-x:auto;">
-								<table class="table table-bordered" style="margin:0;font-size:12px;">
-									<thead>
-										<tr style="background:#f8fafc;color:#334155;">
-											<th>Module</th>
-											<th>Applicant</th>
-											<th>Details</th>
-											<th>Reason / Purpose</th>
-											<th>Pending Stage</th>
-											<th style="text-align:center;">Action</th>
-										</tr>
-									</thead>
-									<tbody>`;
-						items.forEach(function(item) {
-							html += `
-								<tr>
-									<td><span style="font-weight:700;color:#1d4ed8;">${esc(item.module_label)}</span></td>
-									<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
-									<td>${esc(item.summary)}</td>
-									<td style="max-width:260px;white-space:normal;"><b>${esc(item.reason)}</b></td>
-									<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.action_needed || item.stage)}</span></td>
-									<td style="text-align:center;vertical-align:middle;">
-										<a href="${esc(item.route)}" class="btn btn-xs btn-primary" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;">Review & Act →</a>
-									</td>
-								</tr>`;
-						});
-						html += `</tbody></table></div>`;
-					}
-					html += `</div>`;
-				}
-
-				const myItems = res.my_applications || [];
-				if (myItems.length > 0) {
-					html += `
-						<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-							<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">📤 My Pending Applications & Live Status (${myItems.length})</div>
-							<div style="overflow-x:auto;">
-								<table class="table table-bordered" style="margin:0;font-size:12px;">
-									<thead>
-										<tr style="background:#f8fafc;color:#334155;">
-											<th>Module</th>
-											<th>Details</th>
-											<th>Reason / Purpose</th>
-											<th>Current Stage</th>
-											<th>Pending With</th>
-											<th style="text-align:center;">View</th>
-										</tr>
-									</thead>
-									<tbody>`;
-					myItems.forEach(function(item) {
-						html += `
-							<tr>
-								<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
-								<td>${esc(item.summary)}</td>
-								<td style="max-width:240px;white-space:normal;">${esc(item.reason)}</td>
-								<td><span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
-								<td><b>${esc(item.pending_with)}</b></td>
-								<td style="text-align:center;">
-									<a href="${esc(item.route)}" class="btn btn-xs btn-default" style="font-weight:600;border-radius:5px;">View</a>
-								</td>
-							</tr>`;
-					});
-					html += `</tbody></table></div></div>`;
-				}
-
-				approvalsBox.innerHTML = html;
+				try {
+					sessionStorage.setItem(cacheKey, JSON.stringify(r.message));
+				} catch (e) {}
+				renderPendingApprovals(r.message);
 			}
 		});
 	}
