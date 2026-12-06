@@ -484,57 +484,75 @@ a[href*="employee" i] .sidebar-item-icon {
 .sidebar-item-icon svg {
 	width: 15px !important;
 	height: 15px !important;
-	stroke: #ffffff !important;
-	color: #ffffff !important;
+	stroke: #475569 !important;
+	color: #475569 !important;
 	fill: none !important;
 	stroke-width: 2 !important;
 }
 
+/* White SVG only inside colored module badges */
+.govt-badge-home .sidebar-item-icon svg,
+.govt-badge-payroll .sidebar-item-icon svg,
+.govt-badge-tax .sidebar-item-icon svg,
+.govt-badge-leave .sidebar-item-icon svg,
+.govt-badge-claim .sidebar-item-icon svg,
+.govt-badge-tour .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Home"] .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Payroll"] .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Income Tax"] .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Leave Management"] .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Claims & Reimbursements"] .sidebar-item-icon svg,
+.standard-sidebar-item[item-name="Tour TA & DA"] .sidebar-item-icon svg,
+a[href*="govt-masters" i] .sidebar-item-icon svg,
+a[href*="govt-payroll" i] .sidebar-item-icon svg,
+a[href*="govt-income-tax" i] .sidebar-item-icon svg,
+a[href*="govt-leave-management" i] .sidebar-item-icon svg,
+a[href*="govt-claims" i] .sidebar-item-icon svg,
+a[href*="govt-tour-ta-da" i] .sidebar-item-icon svg {
+	stroke: #ffffff !important;
+	color: #ffffff !important;
+}
+
 /* Home */
-[item-name="Home"] .sidebar-item-icon,
-[data-id="Home"] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Home"] .sidebar-item-icon,
 .govt-badge-home .sidebar-item-icon,
+a[href*="govt-masters" i] .sidebar-item-icon,
 a[href$="/desk"] .sidebar-item-icon {
 	background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
 }
 
 /* Payroll */
-[item-name="Payroll"] .sidebar-item-icon,
-[data-id="Payroll"] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Payroll"] .sidebar-item-icon,
 .govt-badge-payroll .sidebar-item-icon,
-a[href*="payroll" i] .sidebar-item-icon {
+a[href*="govt-payroll" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #10b981, #059669) !important;
 }
 
 /* Income Tax */
-[item-name="Income Tax"] .sidebar-item-icon,
-[data-id="Income Tax"] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Income Tax"] .sidebar-item-icon,
 .govt-badge-tax .sidebar-item-icon,
-a[href*="tax" i] .sidebar-item-icon {
+a[href*="govt-income-tax" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
 }
 
 /* Leave Management */
-[item-name*="Leave" i] .sidebar-item-icon,
-[data-id*="Leave" i] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Leave Management"] .sidebar-item-icon,
 .govt-badge-leave .sidebar-item-icon,
-a[href*="leave" i] .sidebar-item-icon {
+a[href*="govt-leave-management" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #f43f5e, #be123c) !important;
 }
 
 /* Claims & Reimbursements */
-[item-name*="Claim" i] .sidebar-item-icon,
-[data-id*="Claim" i] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Claims & Reimbursements"] .sidebar-item-icon,
 .govt-badge-claim .sidebar-item-icon,
-a[href*="claim" i] .sidebar-item-icon {
+a[href*="govt-claims" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #06b6d4, #0e7490) !important;
 }
 
 /* Tour TA & DA */
-[item-name*="Tour" i] .sidebar-item-icon,
-[data-id*="Tour" i] .sidebar-item-icon,
+.standard-sidebar-item[item-name="Tour TA & DA"] .sidebar-item-icon,
 .govt-badge-tour .sidebar-item-icon,
-a[href*="tour" i] .sidebar-item-icon {
+a[href*="govt-tour-ta-da" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #f59e0b, #b45309) !important;
 }
 
@@ -883,29 +901,10 @@ a[href*="do-part" i] .sidebar-item-icon {
 			}
 		}
 
-		// Do not show on List view, Form view, Printview, etc.
-		if (curRoute.includes("List/") || curRoute.includes("Form/") || curRoute.includes("printview") || curRoute.includes("Report/")) {
-			const existing = document.getElementById("govt-ehrms-dashboard-section");
-			if (existing) existing.remove();
-			return;
-		}
-
-		const activeMain = getActiveWorkspaceMainSection();
-		if (!activeMain) return;
-
-		let dashboardWrap = document.getElementById("govt-ehrms-dashboard-section");
-		if (dashboardWrap && dashboardWrap.parentElement === activeMain) {
-			return;
-		}
-
-		if (!dashboardWrap) {
-			dashboardWrap = document.createElement("div");
-			dashboardWrap.id = "govt-ehrms-dashboard-section";
-			dashboardWrap.className = "govt-ehrms-dashboard-wrapper";
-		}
-
-		if (activeMain.firstChild !== dashboardWrap) {
-			activeMain.insertBefore(dashboardWrap, activeMain.firstChild);
+		// Clean up any stray empty wrapper div (Govt Leave Dashboard renders natively via Custom HTML Block)
+		const existing = document.getElementById("govt-ehrms-dashboard-section");
+		if (existing && existing.children.length === 0) {
+			existing.remove();
 		}
 	}
 
