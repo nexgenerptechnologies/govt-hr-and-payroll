@@ -4,6 +4,12 @@
 (function () {
 	"use strict";
 
+	// 0. INSTANT REDIRECT FROM LEGACY OR NON-EXISTENT masters-and-settings ROUTE
+	if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname.indexOf("masters-and-settings") !== -1) {
+		window.location.replace("/desk/govt-masters");
+		return;
+	}
+
 	// 1. INJECT INLINE STYLESHEET (GUARANTEES IMMEDIATE APPLICATION ACROSS ALL VIEWS)
 	function injectGovtStyles() {
 		let styleEl = document.getElementById("govt-desk-custom-theme");
@@ -570,6 +576,101 @@ a[href*="arrear" i] .sidebar-item-icon {
 .govt-badge-dopart .sidebar-item-icon,
 a[href*="do-part" i] .sidebar-item-icon {
 	background: linear-gradient(135deg, #ec4899, #be185d) !important;
+}
+
+/* ==========================================================================
+   6. PURE-CSS EXECUTIVE WORKSPACE ENHANCEMENTS (ZERO JS OVERHEAD)
+   ========================================================================== */
+.layout-main-section .codex-editor__redactor,
+.workspace-main .codex-editor__redactor {
+	max-width: 1180px !important;
+	margin: 0 auto !important;
+	padding-bottom: 36px !important;
+}
+.layout-main-section .ce-block__content {
+	max-width: 100% !important;
+}
+.widget.spacer-widget-box {
+	display: none !important;
+}
+.govt-ehrms-dashboard-wrapper {
+	background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+	border: 1px solid #dbeafe !important;
+	border-radius: 14px !important;
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+	padding: 18px 20px !important;
+}
+.govt-ehrms-top-bar {
+	background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%) !important;
+	border: 1px solid #e2e8f0 !important;
+	border-radius: 10px !important;
+	padding: 10px 14px !important;
+	margin-bottom: 16px !important;
+}
+.govt-ehrms-cards-container {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)) !important;
+	gap: 12px !important;
+}
+.govt-ehrms-card {
+	width: 100% !important;
+	min-width: 0 !important;
+	background: #ffffff !important;
+	border-radius: 12px !important;
+	box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+	transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+.govt-ehrms-card:hover {
+	transform: translateY(-3px) !important;
+	box-shadow: 0 8px 18px rgba(37, 99, 235, 0.12) !important;
+}
+.shortcut-widget-box {
+	background: #ffffff !important;
+	border: 1px solid #e2e8f0 !important;
+	border-left: 3.5px solid #2563eb !important;
+	border-radius: 10px !important;
+	padding: 11px 14px !important;
+	box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+	transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+.shortcut-widget-box:hover {
+	transform: translateY(-2px) !important;
+	box-shadow: 0 6px 14px rgba(37, 99, 235, 0.10) !important;
+	border-color: #93c5fd !important;
+	background: #f8fafc !important;
+}
+.shortcut-widget-box .widget-title {
+	font-weight: 600 !important;
+	color: #1e293b !important;
+	font-size: 13px !important;
+}
+.links-widget-box {
+	background: #ffffff !important;
+	border: 1px solid #e2e8f0 !important;
+	border-radius: 12px !important;
+	padding: 14px 16px !important;
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+	height: 100% !important;
+}
+.links-widget-box .widget-head {
+	border-bottom: 1px solid #f1f5f9 !important;
+	padding-bottom: 8px !important;
+	margin-bottom: 8px !important;
+}
+.links-widget-box .widget-title {
+	font-size: 13.5px !important;
+	font-weight: 700 !important;
+	color: #1e3a8a !important;
+}
+.links-widget-box .link-item {
+	border-radius: 6px !important;
+	padding: 5px 8px !important;
+	margin: 2px -8px !important;
+	transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+.links-widget-box .link-item:hover {
+	background-color: #eff6ff !important;
+	color: #1d4ed8 !important;
 }
 `;
 	}
