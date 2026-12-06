@@ -197,92 +197,7 @@ a[href*="/desk#Flow"] {
 	stroke-width: 2 !important;
 }
 
-/* Module Specific Colors */
-/* 1. Home / Master Desk */
-a[href*="govt-masters" i] .sidebar-item-icon,
-[data-sidebar-id*="home" i] .sidebar-item-icon,
-a[href$="/desk"] .sidebar-item-icon {
-	background: #eff6ff !important;
-	color: #2563eb !important;
-	border: 1px solid #bfdbfe !important;
-}
-
-/* 2. Payroll */
-a[href*="payroll" i] .sidebar-item-icon,
-[data-sidebar-id*="payroll" i] .sidebar-item-icon {
-	background: #ecfdf5 !important;
-	color: #059669 !important;
-	border: 1px solid #a7f3d0 !important;
-}
-
-/* 3. Income Tax */
-a[href*="tax" i] .sidebar-item-icon,
-[data-sidebar-id*="tax" i] .sidebar-item-icon {
-	background: #f5f3ff !important;
-	color: #7c3aed !important;
-	border: 1px solid #ddd6fe !important;
-}
-
-/* 4. Leave Management */
-a[href*="leave" i] .sidebar-item-icon,
-[data-sidebar-id*="leave" i] .sidebar-item-icon {
-	background: #ffe4e6 !important;
-	color: #e11d48 !important;
-	border: 1px solid #fecdd3 !important;
-}
-
-/* 5. Claims & Reimbursements */
-a[href*="claim" i] .sidebar-item-icon,
-[data-sidebar-id*="claim" i] .sidebar-item-icon {
-	background: #e0f2fe !important;
-	color: #0284c7 !important;
-	border: 1px solid #bae6fd !important;
-}
-
-/* 6. Tour TA & DA */
-a[href*="tour" i] .sidebar-item-icon,
-[data-sidebar-id*="tour" i] .sidebar-item-icon {
-	background: #fef3c7 !important;
-	color: #d97706 !important;
-	border: 1px solid #fde68a !important;
-}
-
-/* 7. Pay Bill (Monthly Payroll) */
-a[href*="pay-bill" i] .sidebar-item-icon,
-a[href*="govt_pay_bill" i] .sidebar-item-icon {
-	background: #f0fdf4 !important;
-	color: #16a34a !important;
-	border: 1px solid #bbf7d0 !important;
-}
-
-/* 8. Supplementary Pay Bill */
-a[href*="supplementary" i] .sidebar-item-icon {
-	background: #ccfbf1 !important;
-	color: #0f766e !important;
-	border: 1px solid #99f6e4 !important;
-}
-
-/* 9. Due-Drawn Arrears */
-a[href*="due-drawn" i] .sidebar-item-icon,
-a[href*="arrear" i] .sidebar-item-icon {
-	background: #eff6ff !important;
-	color: #3b82f6 !important;
-	border: 1px solid #bfdbfe !important;
-}
-
-/* 10. DO Part II Order */
-a[href*="do-part" i] .sidebar-item-icon {
-	background: #fae8ff !important;
-	color: #c026d3 !important;
-	border: 1px solid #f5d0fe !important;
-}
-
-/* 11. Employee Master */
-a[href*="employee" i] .sidebar-item-icon {
-	background: #e0e7ff !important;
-	color: #4338ca !important;
-	border: 1px solid #c7d2fe !important;
-}
+/* Module Specific Colors are applied via data-govt-color in Section 5 */
 
 /* ==========================================================================
    4. COMPACT HALF-SIZE e-HRMS LEAVE CARDS (100% VISIBLE WORDS)
@@ -649,9 +564,47 @@ a[href*="employee" i] .sidebar-item-icon {
 ` : ``);
 	}
 
+	function cleanUserMenuAndSettings() {
+		if (!frappe.session || !frappe.session.user || frappe.session.user === "Administrator") return;
+
+		// 1. Hide 'Manage Dock' in bottom-left user dropdown / popover
+		document.querySelectorAll('.dropdown-menu a, .dropdown-menu button, .dropdown-menu li, .dropdown-menu div, .popover a, .popover button, .body-sidebar a, .body-sidebar button, .body-sidebar li, [role="menu"] [role="menuitem"]').forEach(function (item) {
+			if (item.children.length > 3) return;
+			const txt = (item.textContent || "").trim().toLowerCase();
+			if (txt === "manage dock") {
+				item.style.setProperty("display", "none", "important");
+			}
+		});
+
+		// 2. Simplify 'My Settings -> Profile' (hide View Full Profile, Save, and read-only name/username fields; keep Change Password)
+		document.querySelectorAll('[role="dialog"], .modal.show, .modal.in, .dialog-box').forEach(function (dlg) {
+			const fullTxt = dlg.innerText || "";
+			if (!fullTxt.includes("Change Password") && !fullTxt.includes("My Settings")) return;
+
+			dlg.querySelectorAll("button, a").forEach(function (btn) {
+				const btxt = (btn.textContent || "").trim().toLowerCase();
+				if (btxt === "view full profile" || btxt === "save") {
+					btn.style.setProperty("display", "none", "important");
+				}
+			});
+
+			dlg.querySelectorAll("label, .control-label, span, div").forEach(function (lbl) {
+				if (lbl.children.length > 2) return;
+				const ltxt = (lbl.textContent || "").replace("*", "").trim().toLowerCase();
+				if (["first name", "middle name", "last name", "username"].includes(ltxt)) {
+					const wrap = lbl.closest(".frappe-control, .form-group, .field-wrapper") || lbl.parentElement;
+					if (wrap && wrap !== dlg) {
+						wrap.style.setProperty("display", "none", "important");
+					}
+				}
+			});
+		});
+	}
+
 	// 2. ENHANCE AND COLORIZE SIDEBAR (DYNAMIC VIBRANT BADGES, NO ELLIPSIS, NO FLOW, NO SCROLLBAR)
 	function enhanceGovtSidebar() {
 		injectGovtStyles();
+		cleanUserMenuAndSettings();
 
 		// Remove/hide Frappe Flow buttons
 		const flowElements = document.querySelectorAll('.sidebar-flow, [data-flow-toggle], flow-launcher, [data-sidebar-id="flow"], .sidebar-item[data-action="flow"]');
@@ -659,7 +612,7 @@ a[href*="employee" i] .sidebar-item-icon {
 			el.remove ? el.remove() : (el.style.display = "none");
 		});
 
-		const sidebarContainer = document.querySelector(".standard-sidebar-section, .desk-sidebar .standard-sidebar, .layout-side-section .standard-sidebar, .desk-sidebar, .layout-side-section");
+		const sidebarContainer = document.querySelector(".body-sidebar, .standard-sidebar-section, .desk-sidebar .standard-sidebar, .layout-side-section .standard-sidebar, .desk-sidebar, .layout-side-section");
 		if (!sidebarContainer) return;
 
 		const isStaff = frappe.session && frappe.session.user && frappe.session.user !== "Guest";
@@ -741,57 +694,39 @@ a[href*="employee" i] .sidebar-item-icon {
 			});
 		}
 
-		// 3. Apply distinct color attribute directly on each item's .sidebar-item-icon
-		sidebarContainer.querySelectorAll(".standard-sidebar-item, a.sidebar-item").forEach(function (el) {
-			if (el.querySelector(".standard-sidebar-item, a.sidebar-item")) return;
-			const iconEl = el.querySelector(".sidebar-item-icon");
-			if (!iconEl) return;
+		// 3. Apply distinct color directly on each .sidebar-item-icon (immune to ancestor/page classes)
+		const badgeColors = {
+			home: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
+			payroll: "linear-gradient(135deg, #10b981, #059669)",
+			tax: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
+			leave: "linear-gradient(135deg, #f43f5e, #be123c)",
+			claim: "linear-gradient(135deg, #06b6d4, #0e7490)",
+			tour: "linear-gradient(135deg, #f59e0b, #b45309)"
+		};
+		sidebarContainer.querySelectorAll(".sidebar-item-icon").forEach(function (iconEl) {
+			const row = iconEl.closest("a, .standard-sidebar-item, .sidebar-item, .item-anchor") || iconEl.parentElement;
+			if (!row) return;
+			const labelEl = row.querySelector(".sidebar-item-label, .item-label");
+			const text = ((labelEl ? labelEl.textContent : "") || row.getAttribute("item-name") || row.getAttribute("data-id") || row.textContent || "").toLowerCase().trim();
 
-			const labelEl = el.querySelector(".sidebar-item-label");
-			const text = ((labelEl ? labelEl.innerText : "") || el.getAttribute("item-name") || el.getAttribute("data-id") || "").toLowerCase().trim();
+			let key = null;
+			if (text === "home") key = "home";
+			else if (text === "payroll") key = "payroll";
+			else if (text === "income tax") key = "tax";
+			else if (text.includes("leave")) key = "leave";
+			else if (text.includes("claim")) key = "claim";
+			else if (text.includes("tour")) key = "tour";
 
-			if (text === "home") {
-				iconEl.setAttribute("data-govt-color", "home");
-			} else if (text === "payroll") {
-				iconEl.setAttribute("data-govt-color", "payroll");
-			} else if (text === "income tax") {
-				iconEl.setAttribute("data-govt-color", "tax");
-			} else if (text.includes("leave")) {
-				iconEl.setAttribute("data-govt-color", "leave");
-			} else if (text.includes("claim")) {
-				iconEl.setAttribute("data-govt-color", "claim");
-			} else if (text.includes("tour")) {
-				iconEl.setAttribute("data-govt-color", "tour");
+			if (key) {
+				iconEl.setAttribute("data-govt-color", key);
+				iconEl.style.setProperty("background", badgeColors[key], "important");
+				const svg = iconEl.querySelector("svg");
+				if (svg) {
+					svg.style.setProperty("stroke", "#ffffff", "important");
+					svg.style.setProperty("color", "#ffffff", "important");
+				}
 			}
 		});
-
-		// 4. For non-Administrator users: hide 'Manage Dock' and simplify 'My Settings -> Profile' (keep Change Password)
-		if (frappe.session && frappe.session.user && frappe.session.user !== "Administrator") {
-			document.querySelectorAll(".dropdown-menu a, .dropdown-menu button, .dropdown-menu li, .dropdown-menu div, .popover a, .popover button, .body-sidebar a, .body-sidebar button, .body-sidebar li").forEach(function (item) {
-				if (item.children.length > 2) return;
-				const txt = (item.textContent || "").trim().toLowerCase();
-				if (txt === "manage dock") {
-					item.style.display = "none";
-				}
-			});
-
-			document.querySelectorAll('[role="dialog"], .modal.show, .modal.in, .dialog-box').forEach(function (dlg) {
-				if (!dlg.innerText || !dlg.innerText.includes("Change Password")) return;
-				dlg.querySelectorAll("button, a").forEach(function (btn) {
-					const btxt = (btn.textContent || "").trim().toLowerCase();
-					if (btxt === "view full profile" || btxt === "save") {
-						btn.style.display = "none";
-					}
-				});
-				dlg.querySelectorAll("label, .control-label, span").forEach(function (lbl) {
-					const ltxt = (lbl.textContent || "").replace("*", "").trim().toLowerCase();
-					if (["first name", "middle name", "last name", "username"].includes(ltxt)) {
-						const wrap = lbl.closest(".frappe-control, .form-group, .field-wrapper") || lbl.parentElement;
-						if (wrap) wrap.style.display = "none";
-					}
-				});
-			});
-		}
 	}
 
 	// 3. SVG ICONS LIBRARY (12px CRISP SIZE)
@@ -886,6 +821,12 @@ a[href*="employee" i] .sidebar-item-icon {
 			setTimeout(enhanceGovtSidebar, 50);
 			setTimeout(mountOrUpdateDashboard, 100);
 		});
+
+		// Run immediately when user clicks avatar / My Settings (zero polling overhead)
+		document.addEventListener("click", function () {
+			setTimeout(cleanUserMenuAndSettings, 30);
+			setTimeout(cleanUserMenuAndSettings, 150);
+		}, true);
 
 		// Block Ctrl+I for Flow globally
 		document.addEventListener("keydown", function (e) {
