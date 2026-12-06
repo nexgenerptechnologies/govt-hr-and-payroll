@@ -821,25 +821,58 @@ a[href*="do-part" i] .sidebar-item-icon {
 			});
 		}
 
-		// 3. Re-apply colorful badges to all remaining items
-		sidebarContainer.querySelectorAll(".sidebar-item-container, .standard-sidebar-item, a.sidebar-item").forEach(function (el) {
-			const text = (el.innerText || el.getAttribute("item-name") || el.getAttribute("data-id") || "").toLowerCase();
+		// 3. Re-apply colorful badges strictly to individual sidebar items (never outer containers)
+		sidebarContainer.querySelectorAll(".standard-sidebar-item, a.sidebar-item").forEach(function (el) {
+			if (el.querySelector(".standard-sidebar-item, a.sidebar-item")) return;
+			el.classList.remove("govt-badge-home", "govt-badge-payroll", "govt-badge-tax", "govt-badge-leave", "govt-badge-claim", "govt-badge-tour");
+
+			const labelEl = el.querySelector(".sidebar-item-label");
+			const text = ((labelEl ? labelEl.innerText : "") || el.getAttribute("item-name") || el.getAttribute("data-id") || "").toLowerCase().trim();
 			const href = (el.getAttribute("href") || "").toLowerCase();
 
-			if (text.includes("home") || href.endsWith("/desk") || href.endsWith("/desk#")) {
+			if (text === "home" || href.includes("govt-masters") || href.endsWith("/desk")) {
 				el.classList.add("govt-badge-home");
-			} else if (text.includes("payroll") || href.includes("payroll")) {
+			} else if (text === "payroll" || href.includes("govt-payroll")) {
 				el.classList.add("govt-badge-payroll");
-			} else if (text.includes("tax") || href.includes("tax")) {
+			} else if (text === "income tax" || href.includes("govt-income-tax")) {
 				el.classList.add("govt-badge-tax");
-			} else if (text.includes("leave") || href.includes("leave")) {
+			} else if (text.includes("leave") || href.includes("govt-leave-management")) {
 				el.classList.add("govt-badge-leave");
-			} else if (text.includes("claim") || href.includes("claim") || text.includes("cea") || text.includes("medical")) {
+			} else if (text.includes("claim") || href.includes("govt-claims")) {
 				el.classList.add("govt-badge-claim");
-			} else if (text.includes("tour") || href.includes("tour") || text.includes("ta/da") || text.includes("tada")) {
+			} else if (text.includes("tour") || href.includes("govt-tour-ta-da")) {
 				el.classList.add("govt-badge-tour");
 			}
 		});
+
+		// 4. For non-Administrator users: hide 'Manage Dock' and simplify 'My Settings -> Profile' (keep Change Password)
+		if (frappe.session && frappe.session.user && frappe.session.user !== "Administrator") {
+			document.querySelectorAll(".body-sidebar .dropdown-item, .body-sidebar-bottom .dropdown-item, .dropdown-menu .dropdown-item").forEach(function (item) {
+				const txt = (item.innerText || "").trim().toLowerCase();
+				if (txt === "manage dock") {
+					item.style.display = "none";
+				}
+			});
+
+			const openModal = document.querySelector(".modal.show, .modal.in");
+			if (openModal) {
+				const modalTitle = (openModal.querySelector(".modal-title, .settings-sidebar-title, h4, h5") || {}).innerText || "";
+				if (modalTitle.toLowerCase().includes("my settings") || openModal.innerText.includes("Change Password")) {
+					openModal.querySelectorAll("button, a").forEach(function (btn) {
+						const btxt = (btn.innerText || "").trim().toLowerCase();
+						if (btxt === "view full profile" || btxt === "save") {
+							btn.style.display = "none";
+						}
+					});
+					openModal.querySelectorAll(".frappe-control").forEach(function (ctrl) {
+						const df = (ctrl.getAttribute("data-fieldname") || "").toLowerCase();
+						if (["first_name", "middle_name", "last_name", "username"].includes(df)) {
+							ctrl.style.display = "none";
+						}
+					});
+				}
+			}
+		}
 	}
 
 	// 3. SVG ICONS LIBRARY (12px CRISP SIZE)
