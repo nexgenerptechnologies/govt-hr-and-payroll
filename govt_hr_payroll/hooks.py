@@ -25,7 +25,7 @@ add_to_apps_screen = [
 		"name": "govt_hr_payroll",
 		"logo": "/assets/govt_hr_payroll/images/govt_logo.svg",
 		"title": "Government HR & Payroll",
-		"route": "/desk/masters-and-settings/govt-masters",
+		"route": "/desk/govt-masters",
 		"sequence_id": 1
 	}
 ]

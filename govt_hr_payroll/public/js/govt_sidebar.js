@@ -629,7 +629,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 		const currentText = Array.from(sidebarContainer.querySelectorAll("a, .sidebar-item, .standard-sidebar-item")).map(el => (el.innerText || "").toLowerCase()).join(" ");
 
 		const expectedModules = [
-			{ key: "home", label: "Home", href: "/desk/masters-and-settings/govt-masters", iconClass: "govt-badge-home", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>` },
+			{ key: "home", label: "Home", href: "/desk/govt-masters", iconClass: "govt-badge-home", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>` },
 			{ key: "leave", label: "Leave Management", href: "/desk/leave-management/govt-leave-management", iconClass: "govt-badge-leave", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
 			{ key: "claim", label: "Claims & Reimbursements", href: "/desk/claims-and-reimbursements/govt-claims", iconClass: "govt-badge-claim", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>` },
 			{ key: "tour", label: "Tour TA & DA", href: "/desk/tour-ta-and-da/govt-tour-ta-da", iconClass: "govt-badge-tour", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>` }
@@ -730,7 +730,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 					el.onclick = function (e) {
 						e.preventDefault();
 						e.stopPropagation();
-						window.location.href = "/desk/masters-and-settings/govt-masters";
+						window.location.href = "/desk/govt-masters";
 					};
 				}
 			});
@@ -738,10 +738,10 @@ a[href*="do-part" i] .sidebar-item-icon {
 
 		const curRoute = frappe.get_route_str ? frappe.get_route_str() : "";
 
-		// If user is at root /desk (apps launcher), automatically route to the main workspace!
-		if (!curRoute || curRoute === "apps" || curRoute === "desk") {
+		// If user is at root /desk (apps launcher) or legacy masters-and-settings route, route to govt-masters!
+		if (!curRoute || curRoute === "apps" || curRoute === "desk" || curRoute.startsWith("masters-and-settings")) {
 			if (frappe.set_route) {
-				frappe.set_route("masters-and-settings", "govt-masters");
+				frappe.set_route("govt-masters");
 				return;
 			}
 		}
