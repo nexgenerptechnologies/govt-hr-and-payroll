@@ -10,6 +10,30 @@ class CEAClaim(Document):
 	def validate(self):
 		self.validate_children_limit()
 		self.calculate_claim_totals()
+		self.sync_claim_status()
+
+	def sync_claim_status(self):
+		state_to_status = {
+			"Claim Drafted": "Draft",
+			"Returned for Rectification": "Draft",
+			"Under Verification": "Submitted by Individual",
+			"Scrutinized by Office": "Verified by Dealing Clerk",
+			"Sanctioned for Payment": "Sanctioned by DDO",
+			"Rejected": "Rejected",
+		}
+		wf_state = getattr(self, "workflow_state", None)
+		if wf_state in state_to_status:
+			self.status = state_to_status[wf_state]
+
+	def before_workflow_action(self, action):
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+		if action in ("Verify & Forward to DDO", "Sanction Claim", "Countersign & Sanction", "Return to Individual", "Return with Queries"):
+			applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+			user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+			if user == applicant_user or (user_emp and user_emp == self.employee):
+				frappe.throw(_("You cannot verify or sanction your own CEA Claim."), title=_("Self-Approval Prohibited"))
 
 	def validate_children_limit(self):
 		if flt(self.no_of_children) > 3:

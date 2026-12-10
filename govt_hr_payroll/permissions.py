@@ -135,11 +135,34 @@ def _has_employee_doc_permission(doc, ptype="read", user=None):
 
 
 def get_cea_claim_permission_query_conditions(user=None):
-	return _employee_doc_query_condition("CEA Claim", user)
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+		return ""
+
+	escaped_user = frappe.db.escape(user)
+	own_cond = f"(`tabCEA Claim`.`owner` = {escaped_user}"
+	if emp_id:
+		own_cond += f" OR `tabCEA Claim`.`employee` = {frappe.db.escape(emp_id)}"
+	own_cond += ")"
+
+	if has_full_access or is_approver:
+		return f"({own_cond} OR COALESCE(`tabCEA Claim`.`workflow_state`, '') NOT IN ('Claim Drafted', 'Returned for Rectification', ''))"
+
+	return own_cond
 
 
 def has_cea_claim_permission(doc, ptype="read", user=None):
-	return _has_employee_doc_permission(doc, ptype, user)
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+		return True
+
+	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
+		return True
+
+	if (has_full_access or is_approver) and getattr(doc, "workflow_state", "") not in ("Claim Drafted", "Returned for Rectification", ""):
+		return True
+
+	return False
 
 
 def get_tour_order_permission_query_conditions(user=None):

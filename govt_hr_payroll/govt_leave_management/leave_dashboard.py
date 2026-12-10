@@ -447,13 +447,17 @@ def get_pending_approvals_dashboard():
 						"summary": f"AY {row.academic_year or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
 						"reason": row.verification_remarks or f"Children Education Allowance ({row.no_of_children or 1} child)",
 						"stage": state,
-						"pending_with": "Dealing Assistant" if state == "Claim Drafted" else "DDO"
+						"pending_with": "Draft (Not Submitted)" if state in ("Claim Drafted", "Returned for Rectification") else ("Dealing Assistant" if state == "Under Verification" else "DDO")
 					})
+					continue
+
+				# Never show unsubmitted drafts to Dealing Assistant or DDO
+				if state in ("Claim Drafted", "Returned for Rectification", "Draft"):
 					continue
 
 				needs_my_action = False
 				action_needed = ""
-				if state == "Claim Drafted" and (is_admin or is_da):
+				if state == "Under Verification" and (is_admin or is_da):
 					needs_my_action = True
 					action_needed = "Pending Office Scrutiny"
 				elif state == "Scrutinized by Office" and (is_admin or is_ddo):

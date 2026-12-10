@@ -245,6 +245,7 @@ def setup_workflow_actions():
 		"Reject Leave",
 		"Submit Claim",
 		"Verify Claim",
+		"Verify & Forward to DDO",
 		"Countersign & Sanction",
 		"Sanction Claim",
 		"Reject Claim",
@@ -328,19 +329,21 @@ def setup_workflows():
 			"is_active": 1,
 			"states": [
 				{"state": "Claim Drafted", "doc_status": "0", "allow_edit": "Govt Employee"},
-				{"state": "Scrutinized by Office", "doc_status": "0", "allow_edit": "Dealing Assistant"},
+				{"state": "Under Verification", "doc_status": "0", "allow_edit": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "doc_status": "0", "allow_edit": "Drawing and Disbursing Officer"},
 				{"state": "Sanctioned for Payment", "doc_status": "1", "allow_edit": "Drawing and Disbursing Officer"},
 				{"state": "Returned for Rectification", "doc_status": "0", "allow_edit": "Govt Employee"}
 			],
 			"transitions": [
-				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Scrutinized by Office", "allowed": "Govt Employee"},
-				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Scrutinized by Office", "allowed": "Employee Master"},
-				{"state": "Scrutinized by Office", "action": "Countersign & Sanction", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
+				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Under Verification", "allowed": "Employee Master"},
+				{"state": "Under Verification", "action": "Verify & Forward to DDO", "next_state": "Scrutinized by Office", "allowed": "Dealing Assistant"},
+				{"state": "Under Verification", "action": "Return to Individual", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
 				{"state": "Scrutinized by Office", "action": "Sanction Claim", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Scrutinized by Office", "action": "Return to Individual", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "action": "Countersign & Sanction", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
 				{"state": "Scrutinized by Office", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Scrutinized by Office", "allowed": "Govt Employee"},
-				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Scrutinized by Office", "allowed": "Employee Master"}
+				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Employee Master"}
 			]
 		},
 		{
