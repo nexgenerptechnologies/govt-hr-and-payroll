@@ -115,12 +115,13 @@
    "reqd": 1
   },
   {
-   "default": "Submitted by Individual",
+   "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Claim Status",
    "options": "Draft\nSubmitted by Individual\nVerified by Dealing Clerk\nSanctioned by DDO\nRejected",
+   "read_only": 1,
    "reqd": 1
   },
   {
