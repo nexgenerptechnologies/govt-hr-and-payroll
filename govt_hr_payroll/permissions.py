@@ -134,24 +134,25 @@ def _has_employee_doc_permission(doc, ptype="read", user=None):
 	return False
 
 
-def get_cea_claim_permission_query_conditions(user=None):
+def _claim_query_condition(doctype, user, draft_states=("Claim Drafted", "Returned for Rectification", "Draft", "")):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
 	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
 		return ""
 
 	escaped_user = frappe.db.escape(user)
-	own_cond = f"(`tabCEA Claim`.`owner` = {escaped_user}"
+	own_cond = f"(`tab{doctype}`.`owner` = {escaped_user}"
 	if emp_id:
-		own_cond += f" OR `tabCEA Claim`.`employee` = {frappe.db.escape(emp_id)}"
+		own_cond += f" OR `tab{doctype}`.`employee` = {frappe.db.escape(emp_id)}"
 	own_cond += ")"
 
 	if has_full_access or is_approver:
-		return f"({own_cond} OR COALESCE(`tabCEA Claim`.`workflow_state`, '') NOT IN ('Claim Drafted', 'Returned for Rectification', ''))"
+		states_sql = ", ".join(frappe.db.escape(s) for s in draft_states)
+		return f"({own_cond} OR COALESCE(`tab{doctype}`.`workflow_state`, '') NOT IN ({states_sql}))"
 
 	return own_cond
 
 
-def has_cea_claim_permission(doc, ptype="read", user=None):
+def _has_claim_permission(doc, user, draft_states=("Claim Drafted", "Returned for Rectification", "Draft", "")):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
 	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
 		return True
@@ -159,34 +160,78 @@ def has_cea_claim_permission(doc, ptype="read", user=None):
 	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
 		return True
 
-	if (has_full_access or is_approver) and getattr(doc, "workflow_state", "") not in ("Claim Drafted", "Returned for Rectification", ""):
+	if (has_full_access or is_approver) and getattr(doc, "workflow_state", "") not in draft_states:
 		return True
 
 	return False
 
 
+def get_cea_claim_permission_query_conditions(user=None):
+	return _claim_query_condition("CEA Claim", user, ("Claim Drafted", "Returned for Rectification", ""))
+
+
+def has_cea_claim_permission(doc, ptype="read", user=None):
+	return _has_claim_permission(doc, user, ("Claim Drafted", "Returned for Rectification", ""))
+
+
 def get_tour_order_permission_query_conditions(user=None):
-	return _employee_doc_query_condition("Tour Movement Order", user)
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+		return ""
+
+	escaped_user = frappe.db.escape(user)
+	own_cond = f"(`tabTour Movement Order`.`owner` = {escaped_user}"
+	if emp_id:
+		own_cond += f" OR `tabTour Movement Order`.`employee` = {frappe.db.escape(emp_id)}"
+	own_cond += ")"
+
+	if emp_id and (is_approver or bool(roles & {"Section Officer"})):
+		escaped_emp = frappe.db.escape(emp_id)
+		approver_cond = (
+			f"((`tabTour Movement Order`.`reports_to` = {escaped_emp} "
+			f"OR `tabTour Movement Order`.`leave_approver` = {escaped_emp}) "
+			f"AND COALESCE(`tabTour Movement Order`.`workflow_state`, '') NOT IN ('Draft', 'Returned to Employee', ''))"
+		)
+		return f"({own_cond} OR {approver_cond})"
+
+	return own_cond
 
 
 def has_tour_order_permission(doc, ptype="read", user=None):
-	return _has_employee_doc_permission(doc, ptype, user)
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+		return True
+
+	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
+		return True
+
+	state = getattr(doc, "workflow_state", "") or ""
+	if state in ("Draft", "Returned to Employee", ""):
+		return False
+
+	if emp_id and (
+		getattr(doc, "reports_to", None) == emp_id
+		or getattr(doc, "leave_approver", None) == emp_id
+	):
+		return True
+
+	return False
 
 
 def get_tada_claim_permission_query_conditions(user=None):
-	return _employee_doc_query_condition("TADA Final Claim", user)
+	return _claim_query_condition("TADA Final Claim", user)
 
 
 def has_tada_claim_permission(doc, ptype="read", user=None):
-	return _has_employee_doc_permission(doc, ptype, user)
+	return _has_claim_permission(doc, user)
 
 
 def get_cghs_claim_permission_query_conditions(user=None):
-	return _employee_doc_query_condition("CGHS Medical Claim", user)
+	return _claim_query_condition("CGHS Medical Claim", user)
 
 
 def has_cghs_claim_permission(doc, ptype="read", user=None):
-	return _has_employee_doc_permission(doc, ptype, user)
+	return _has_claim_permission(doc, user)
 
 
 # ---------------------------------------------------------------------------

@@ -14,6 +14,8 @@
   "designation",
   "office_unit",
   "pay_matrix_level",
+  "reports_to",
+  "leave_approver",
   "column_break_duty",
   "station_from",
   "station_to",
@@ -45,11 +47,12 @@
    "read_only": 1
   },
   {
+   "description": "Auto-generated on save",
    "fieldname": "order_no",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Movement Order No",
-   "reqd": 1
+   "read_only": 1
   },
   {
    "default": "Today",
@@ -147,12 +150,29 @@
    "label": "TA Advance Sanctioned (\u20b9)"
   },
   {
-   "default": "Approved",
+   "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Draft\nApproved\nCompleted\nCancelled"
+   "options": "Draft\nApplied\nRecommended\nApproved\nReturned\nRejected\nCompleted\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.reports_to",
+   "fieldname": "reports_to",
+   "fieldtype": "Link",
+   "label": "Reporting Officer",
+   "options": "Govt Employee",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.leave_approver",
+   "fieldname": "leave_approver",
+   "fieldtype": "Link",
+   "label": "Sanctioning / Controlling Authority",
+   "options": "Govt Employee",
+   "read_only": 1
   },
   {
    "fieldname": "amended_from",

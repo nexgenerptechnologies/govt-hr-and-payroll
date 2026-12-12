@@ -493,17 +493,22 @@ def get_pending_approvals_dashboard():
 				fields=[
 					"name", "employee", "employee_name", "designation", "station_from",
 					"station_to", "departure_date", "return_date", "purpose_of_duty",
-					"workflow_state", "status", "owner"
+					"reports_to", "leave_approver", "workflow_state", "status", "owner"
 				],
 				order_by="modified desc",
 				ignore_permissions=True
 			)
 			for row in tmo_rows:
-				state = row.workflow_state or row.status or "Applied"
+				state = row.workflow_state or row.status or "Draft"
 				if state in ("Sanctioned", "Approved", "Rejected"):
 					continue
 				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
 				if is_own:
+					pending_with = (
+						"Draft (Not Submitted)"
+						if state in ("Draft", "Returned to Employee")
+						else ("Reporting Officer" if state == "Applied" else "Controlling Officer")
+					)
 					my_applications.append({
 						"doctype": "Tour Movement Order",
 						"route": f"/desk/tour-movement-order/{row.name}",
@@ -512,11 +517,31 @@ def get_pending_approvals_dashboard():
 						"summary": f"{row.station_from or ''} → {row.station_to or ''} ({row.departure_date or ''})",
 						"reason": row.purpose_of_duty or "Official Tour",
 						"stage": state,
-						"pending_with": "Controlling Officer / SO"
+						"pending_with": pending_with
 					})
 					continue
 
-				if is_admin or is_co or is_so or is_ro:
+				if state in ("Draft", "Returned to Employee"):
+					continue
+
+				ro_id = row.reports_to
+				sa_id = row.leave_approver
+				if not ro_id or not sa_id:
+					emp_meta = frappe.db.get_value("Govt Employee", row.employee, ["reports_to", "leave_approver"], as_dict=True)
+					if emp_meta:
+						ro_id = ro_id or emp_meta.reports_to
+						sa_id = sa_id or emp_meta.leave_approver
+
+				needs_my_action = False
+				action_needed = ""
+				if state == "Applied" and (is_admin or (emp_id and ro_id == emp_id)):
+					needs_my_action = True
+					action_needed = "Pending RO Recommendation"
+				elif state == "Recommended" and (is_admin or (emp_id and sa_id == emp_id)):
+					needs_my_action = True
+					action_needed = "Pending Controlling Officer Approval"
+
+				if needs_my_action:
 					pending_approvals.append({
 						"doctype": "Tour Movement Order",
 						"route": f"/desk/tour-movement-order/{row.name}",
@@ -528,7 +553,7 @@ def get_pending_approvals_dashboard():
 						"summary": f"{row.station_from or ''} → {row.station_to or ''} ({row.departure_date or ''})",
 						"reason": row.purpose_of_duty or "Official Duty Tour",
 						"stage": state,
-						"action_needed": "Pending Tour Approval"
+						"action_needed": action_needed
 					})
 					counts["tour"] += 1
 
@@ -550,6 +575,11 @@ def get_pending_approvals_dashboard():
 					continue
 				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
 				if is_own:
+					pending_with = (
+						"Draft (Not Submitted)"
+						if state in ("Claim Drafted", "Returned for Rectification")
+						else ("Dealing Assistant" if state == "Under Verification" else ("Controlling Officer" if state == "Scrutinized by Office" else "DDO"))
+					)
 					my_applications.append({
 						"doctype": "TADA Final Claim",
 						"route": f"/desk/tada-final-claim/{row.name}",
@@ -558,13 +588,16 @@ def get_pending_approvals_dashboard():
 						"summary": f"{row.station_from or ''} → {row.station_to or ''} | ₹{int(flt(row.total_amount_claimed)):,}",
 						"reason": f"Official Tour Reimbursement ({row.dep_date or ''} to {row.return_date or ''})",
 						"stage": state,
-						"pending_with": "DA / CO / DDO"
+						"pending_with": pending_with
 					})
+					continue
+
+				if state in ("Claim Drafted", "Returned for Rectification", "Draft"):
 					continue
 
 				needs_my_action = False
 				action_needed = ""
-				if state == "Claim Drafted" and (is_admin or is_da):
+				if state == "Under Verification" and (is_admin or is_da):
 					needs_my_action = True
 					action_needed = "Pending DA Audit"
 				elif state == "Scrutinized by Office" and (is_admin or is_co):
@@ -591,6 +624,69 @@ def get_pending_approvals_dashboard():
 					counts["tour"] += 1
 	except Exception as e:
 		frappe.log_error(f"Pending Tour Dashboard Error: {e}")
+
+	# -------------------------------------------------------------
+	# 3B. CGHS Medical Claims (Form MRC-S) Pending Approval
+	# -------------------------------------------------------------
+	try:
+		if frappe.db.exists("DocType", "CGHS Medical Claim"):
+			cghs_rows = frappe.get_all(
+				"CGHS Medical Claim",
+				filters={"docstatus": 0},
+				fields=[
+					"name", "employee", "employee_name", "designation", "patient_name",
+					"hospital_name", "total_amount_claimed", "workflow_state", "status", "owner"
+				],
+				order_by="modified desc",
+				ignore_permissions=True
+			)
+			for row in cghs_rows:
+				state = row.workflow_state or row.status or "Claim Drafted"
+				if state in ("Sanctioned for Payment", "Sanctioned & Passed", "Rejected"):
+					continue
+				is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+				if is_own:
+					my_applications.append({
+						"doctype": "CGHS Medical Claim",
+						"route": f"/desk/cghs-medical-claim/{row.name}",
+						"name": row.name,
+						"module_label": "CGHS Medical Claim",
+						"summary": f"{row.hospital_name or 'CGHS Treatment'} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": f"Medical Reimbursement ({row.patient_name or row.employee_name or ''})",
+						"stage": state,
+						"pending_with": "Draft (Not Submitted)" if state in ("Claim Drafted", "Returned for Rectification", "Draft") else ("Dealing Assistant" if state == "Under Verification" else "DDO")
+					})
+					continue
+
+				if state in ("Claim Drafted", "Returned for Rectification", "Draft"):
+					continue
+
+				needs_my_action = False
+				action_needed = ""
+				if state == "Under Verification" and (is_admin or is_da):
+					needs_my_action = True
+					action_needed = "Pending CGHS Scrutiny"
+				elif state == "Scrutinized by Office" and (is_admin or is_ddo):
+					needs_my_action = True
+					action_needed = "Pending DDO Sanction"
+
+				if needs_my_action:
+					pending_approvals.append({
+						"doctype": "CGHS Medical Claim",
+						"route": f"/desk/cghs-medical-claim/{row.name}",
+						"name": row.name,
+						"module_label": "CGHS Medical Claim",
+						"applicant_id": row.employee,
+						"applicant_name": row.employee_name or row.employee,
+						"designation": row.designation or "",
+						"summary": f"{row.hospital_name or 'CGHS Treatment'} | ₹{int(flt(row.total_amount_claimed)):,}",
+						"reason": f"Form MRC-S ({row.patient_name or row.employee_name or ''})",
+						"stage": state,
+						"action_needed": action_needed
+					})
+					counts["cea"] = counts.get("cea", 0) + 1
+	except Exception as e:
+		frappe.log_error(f"Pending CGHS Dashboard Error: {e}")
 
 	# -------------------------------------------------------------
 	# 4. Govt Pay Bills Pending Verification / Sanction

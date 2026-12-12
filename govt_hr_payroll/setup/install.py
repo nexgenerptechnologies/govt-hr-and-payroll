@@ -214,7 +214,8 @@ def setup_workflow_states():
 		{"workflow_state_name": "Countersigned by Controlling Officer", "style": "Info"},
 		{"workflow_state_name": "Recommended by SO", "style": "Info"},
 		{"workflow_state_name": "Sanctioned for Payment", "style": "Success"},
-		{"workflow_state_name": "Returned for Rectification", "style": "Danger"}
+		{"workflow_state_name": "Returned for Rectification", "style": "Danger"},
+		{"workflow_state_name": "Approved", "style": "Success"}
 	]
 	for s in states:
 		try:
@@ -257,7 +258,12 @@ def setup_workflow_actions():
 		"Return to Claimant",
 		"Re-submit Leave",
 		"Re-submit Claim",
-		"Re-submit Tour Bill"
+		"Re-submit Tour Bill",
+		"Submit Tour Order",
+		"Recommend Tour",
+		"Approve Tour",
+		"Reject Tour",
+		"Re-submit Tour Order"
 	]
 	for a in actions:
 		try:
@@ -340,10 +346,66 @@ def setup_workflows():
 				{"state": "Under Verification", "action": "Verify & Forward to DDO", "next_state": "Scrutinized by Office", "allowed": "Dealing Assistant"},
 				{"state": "Under Verification", "action": "Return to Individual", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
 				{"state": "Scrutinized by Office", "action": "Sanction Claim", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Scrutinized by Office", "action": "Countersign & Sanction", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
 				{"state": "Scrutinized by Office", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Drawing and Disbursing Officer"},
 				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Govt Employee"},
 				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Employee Master"}
+			]
+		},
+		{
+			"workflow_name": "CGHS Medical Claim Sanction Matrix",
+			"document_type": "CGHS Medical Claim",
+			"workflow_state_field": "workflow_state",
+			"is_active": 1,
+			"states": [
+				{"state": "Claim Drafted", "doc_status": "0", "allow_edit": "Govt Employee"},
+				{"state": "Under Verification", "doc_status": "0", "allow_edit": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "doc_status": "0", "allow_edit": "Drawing and Disbursing Officer"},
+				{"state": "Sanctioned for Payment", "doc_status": "1", "allow_edit": "Drawing and Disbursing Officer"},
+				{"state": "Returned for Rectification", "doc_status": "0", "allow_edit": "Govt Employee"},
+				{"state": "Rejected", "doc_status": "0", "allow_edit": "Drawing and Disbursing Officer"}
+			],
+			"transitions": [
+				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Claim Drafted", "action": "Submit Claim", "next_state": "Under Verification", "allowed": "Employee Master"},
+				{"state": "Under Verification", "action": "Verify & Forward to DDO", "next_state": "Scrutinized by Office", "allowed": "Dealing Assistant"},
+				{"state": "Under Verification", "action": "Return to Individual", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
+				{"state": "Under Verification", "action": "Reject Claim", "next_state": "Rejected", "allowed": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "action": "Sanction Claim", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
+				{"state": "Scrutinized by Office", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Drawing and Disbursing Officer"},
+				{"state": "Scrutinized by Office", "action": "Reject Claim", "next_state": "Rejected", "allowed": "Drawing and Disbursing Officer"},
+				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Returned for Rectification", "action": "Re-submit Claim", "next_state": "Under Verification", "allowed": "Employee Master"}
+			]
+		},
+		{
+			"workflow_name": "Tour Movement Order Matrix",
+			"document_type": "Tour Movement Order",
+			"workflow_state_field": "workflow_state",
+			"is_active": 1,
+			"states": [
+				{"state": "Draft", "doc_status": "0", "allow_edit": "Govt Employee"},
+				{"state": "Applied", "doc_status": "0", "allow_edit": "Reporting Officer"},
+				{"state": "Recommended", "doc_status": "0", "allow_edit": "Controlling Officer"},
+				{"state": "Approved", "doc_status": "1", "allow_edit": "Controlling Officer"},
+				{"state": "Returned to Employee", "doc_status": "0", "allow_edit": "Govt Employee"},
+				{"state": "Rejected", "doc_status": "0", "allow_edit": "Controlling Officer"}
+			],
+			"transitions": [
+				{"state": "Draft", "action": "Submit Tour Order", "next_state": "Applied", "allowed": "Govt Employee"},
+				{"state": "Draft", "action": "Submit Tour Order", "next_state": "Applied", "allowed": "Employee Master"},
+				{"state": "Applied", "action": "Recommend Tour", "next_state": "Recommended", "allowed": "Reporting Officer"},
+				{"state": "Applied", "action": "Recommend Tour", "next_state": "Recommended", "allowed": "Section Officer"},
+				{"state": "Applied", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Reporting Officer"},
+				{"state": "Applied", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Section Officer"},
+				{"state": "Applied", "action": "Reject Tour", "next_state": "Rejected", "allowed": "Reporting Officer"},
+				{"state": "Recommended", "action": "Approve Tour", "next_state": "Approved", "allowed": "Controlling Officer"},
+				{"state": "Recommended", "action": "Approve Tour", "next_state": "Approved", "allowed": "Competent Authority"},
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Controlling Officer"},
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Competent Authority"},
+				{"state": "Recommended", "action": "Reject Tour", "next_state": "Rejected", "allowed": "Controlling Officer"},
+				{"state": "Recommended", "action": "Reject Tour", "next_state": "Rejected", "allowed": "Competent Authority"},
+				{"state": "Returned to Employee", "action": "Re-submit Tour Order", "next_state": "Applied", "allowed": "Govt Employee"},
+				{"state": "Returned to Employee", "action": "Re-submit Tour Order", "next_state": "Applied", "allowed": "Employee Master"}
 			]
 		},
 		{
@@ -353,23 +415,24 @@ def setup_workflows():
 			"is_active": 1,
 			"states": [
 				{"state": "Claim Drafted", "doc_status": "0", "allow_edit": "Govt Employee"},
-				{"state": "Scrutinized by Office", "doc_status": "0", "allow_edit": "Dealing Assistant"},
-				{"state": "Countersigned by Controlling Officer", "doc_status": "0", "allow_edit": "Controlling Officer"},
+				{"state": "Under Verification", "doc_status": "0", "allow_edit": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "doc_status": "0", "allow_edit": "Controlling Officer"},
+				{"state": "Countersigned by Controlling Officer", "doc_status": "0", "allow_edit": "Drawing and Disbursing Officer"},
 				{"state": "Sanctioned for Payment", "doc_status": "1", "allow_edit": "Drawing and Disbursing Officer"},
 				{"state": "Returned for Rectification", "doc_status": "0", "allow_edit": "Govt Employee"}
 			],
 			"transitions": [
-				{"state": "Claim Drafted", "action": "Submit Tour Bill", "next_state": "Scrutinized by Office", "allowed": "Govt Employee"},
-				{"state": "Claim Drafted", "action": "Submit Tour Bill", "next_state": "Scrutinized by Office", "allowed": "Employee Master"},
-				{"state": "Scrutinized by Office", "action": "Audit Tour Claims", "next_state": "Countersigned by Controlling Officer", "allowed": "Dealing Assistant"},
-				{"state": "Scrutinized by Office", "action": "Return to Claimant", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
-				{"state": "Countersigned by Controlling Officer", "action": "Countersign Claim", "next_state": "Countersigned by Controlling Officer", "allowed": "Controlling Officer"},
-				{"state": "Countersigned by Controlling Officer", "action": "Countersign Claim", "next_state": "Countersigned by Controlling Officer", "allowed": "Reporting Officer"},
+				{"state": "Claim Drafted", "action": "Submit Tour Bill", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Claim Drafted", "action": "Submit Tour Bill", "next_state": "Under Verification", "allowed": "Employee Master"},
+				{"state": "Under Verification", "action": "Audit Tour Claims", "next_state": "Scrutinized by Office", "allowed": "Dealing Assistant"},
+				{"state": "Under Verification", "action": "Return to Claimant", "next_state": "Returned for Rectification", "allowed": "Dealing Assistant"},
+				{"state": "Scrutinized by Office", "action": "Countersign Claim", "next_state": "Countersigned by Controlling Officer", "allowed": "Controlling Officer"},
+				{"state": "Scrutinized by Office", "action": "Countersign Claim", "next_state": "Countersigned by Controlling Officer", "allowed": "Reporting Officer"},
+				{"state": "Scrutinized by Office", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Controlling Officer"},
 				{"state": "Countersigned by Controlling Officer", "action": "Sanction Travel Bill", "next_state": "Sanctioned for Payment", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Countersigned by Controlling Officer", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Controlling Officer"},
 				{"state": "Countersigned by Controlling Officer", "action": "Return with Queries", "next_state": "Returned for Rectification", "allowed": "Drawing and Disbursing Officer"},
-				{"state": "Returned for Rectification", "action": "Re-submit Tour Bill", "next_state": "Scrutinized by Office", "allowed": "Govt Employee"},
-				{"state": "Returned for Rectification", "action": "Re-submit Tour Bill", "next_state": "Scrutinized by Office", "allowed": "Employee Master"}
+				{"state": "Returned for Rectification", "action": "Re-submit Tour Bill", "next_state": "Under Verification", "allowed": "Govt Employee"},
+				{"state": "Returned for Rectification", "action": "Re-submit Tour Bill", "next_state": "Under Verification", "allowed": "Employee Master"}
 			]
 		}
 	]

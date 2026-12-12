@@ -567,11 +567,13 @@ a[href*="/desk#Flow"] {
 	function cleanUserMenuAndSettings() {
 		if (!frappe.session || !frappe.session.user || frappe.session.user === "Administrator") return;
 
-		// 1. Hide 'Manage Dock' in bottom-left user dropdown / popover
+		// 1. Hide 'Manage Dock' in user menu & 'Help' in Form Actions dropdown
 		document.querySelectorAll('.dropdown-menu a, .dropdown-menu button, .dropdown-menu li, .dropdown-menu div, .popover a, .popover button, .body-sidebar a, .body-sidebar button, .body-sidebar li, [role="menu"] [role="menuitem"]').forEach(function (item) {
 			if (item.children.length > 3) return;
 			const txt = (item.textContent || "").trim().toLowerCase();
 			if (txt === "manage dock") {
+				item.style.setProperty("display", "none", "important");
+			} else if (txt === "help" && item.closest(".actions-btn-group, .page-actions, .dropdown-menu")) {
 				item.style.setProperty("display", "none", "important");
 			}
 		});

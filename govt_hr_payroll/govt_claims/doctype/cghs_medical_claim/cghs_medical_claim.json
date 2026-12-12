@@ -30,15 +30,23 @@
   "is_empanelled",
   "is_emergency",
   "prior_permission_taken",
+  "treatment_from_date",
+  "treatment_to_date",
+  "nature_of_illness",
+  "bill_no_date",
+  "hospital_bills_attachment",
   "section_break_claim",
   "opd_amount",
   "test_investigations_amount",
   "indoor_treatment_amount",
+  "medicines_amount",
   "total_amount_claimed",
   "column_break_advance",
   "medical_advance_taken",
   "net_amount_claimed",
   "sanctioned_amount",
+  "cghs_package_rate_verified",
+  "remarks",
   "section_break_bank",
   "bank_name",
   "bank_branch",
@@ -128,12 +136,13 @@
    "options": "General\nSemi-Private\nPrivate"
   },
   {
-   "default": "Submitted",
+   "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Claim Status",
    "options": "Draft\nSubmitted\nVerified by Dealing Assistant\nSanctioned by DDO\nRejected",
+   "read_only": 1,
    "reqd": 1
   },
   {
@@ -214,6 +223,31 @@
    "label": "Prior Permission taken for treatment"
   },
   {
+   "fieldname": "treatment_from_date",
+   "fieldtype": "Date",
+   "label": "Treatment From Date"
+  },
+  {
+   "fieldname": "treatment_to_date",
+   "fieldtype": "Date",
+   "label": "Treatment To Date"
+  },
+  {
+   "fieldname": "nature_of_illness",
+   "fieldtype": "Data",
+   "label": "Nature of Illness / Diagnosis"
+  },
+  {
+   "fieldname": "bill_no_date",
+   "fieldtype": "Data",
+   "label": "Hospital Bill No. & Date"
+  },
+  {
+   "fieldname": "hospital_bills_attachment",
+   "fieldtype": "Attach",
+   "label": "Attach Hospital Bills / Prescriptions / Discharge Summary"
+  },
+  {
    "fieldname": "section_break_claim",
    "fieldtype": "Section Break",
    "label": "Claim Expenses & Settlement"
@@ -235,6 +269,12 @@
    "fieldname": "indoor_treatment_amount",
    "fieldtype": "Currency",
    "label": "(c) Indoor Treatment / Hospitalization (\u20b9)"
+  },
+  {
+   "default": "0",
+   "fieldname": "medicines_amount",
+   "fieldtype": "Currency",
+   "label": "(d) Medicines / Consumables (\u20b9)"
   },
   {
    "fieldname": "total_amount_claimed",
@@ -265,6 +305,17 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Amount Passed / Sanctioned by DDO (\u20b9)"
+  },
+  {
+   "default": "0",
+   "fieldname": "cghs_package_rate_verified",
+   "fieldtype": "Check",
+   "label": "Verified against CGHS Package Rates (Dealing Assistant)"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Scrutiny / Sanction Remarks"
   },
   {
    "fieldname": "section_break_bank",

@@ -36,34 +36,45 @@ class CEAClaim(Document):
 				frappe.throw(_("You cannot verify or sanction your own CEA Claim."), title=_("Self-Approval Prohibited"))
 
 	def validate_children_limit(self):
-		if flt(self.no_of_children) > 3:
-			frappe.throw(_("Number of Surviving Children Claimed cannot be more than 3. You entered {0}.").format(self.no_of_children))
-		if len(self.children or []) > 3:
-			frappe.throw(_("Cannot claim CEA for more than 3 children in a single claim. Found {0} children in table.").format(len(self.children)))
-		if len(self.children or []) > 2 and flt(self.no_of_children) <= 2:
-			frappe.msgprint(_("Central Govt CEA rules normally restrict claims to the two oldest surviving children, unless twins/triplets born in second birth."))
+		if flt(self.no_of_children) > 2:
+			frappe.throw(_("Under DoPT CEA Rules, Children Education Allowance is admissible strictly for up to 2 eldest surviving children. You entered {0}.").format(self.no_of_children), title=_("CEA Children Limit Exceeded"))
+		if len(self.children or []) > 2:
+			frappe.throw(_("Under DoPT CEA Rules, cannot claim CEA for more than 2 surviving children in a claim. Found {0} children.").format(len(self.children)), title=_("CEA Children Limit Exceeded"))
 
 	def calculate_claim_totals(self):
 		tot_claimed = 0.0
 		tot_admissible = 0.0
 
-		# 7th CPC Statutory limits (DA >= 50% raises limit by 25%: ₹2,812.50/pm = ₹33,750/year per child)
-		ANNUAL_CEA_CEILING = 33750.0
-		ANNUAL_HOSTEL_CEILING = 101250.0
+		# DoPT Statutory CEA Ceiling: ₹2,250/month = ₹27,000/annum per child
+		ANNUAL_CEA_CEILING = 27000.0
+		ANNUAL_HOSTEL_CEILING = 81000.0  # ₹6,750/month = ₹81,000/annum per child
 
-		for item in self.children:
+		for idx, item in enumerate(self.children, 1):
 			child_exp = flt(item.tuition_fee) + flt(item.books_notebooks_fee) + flt(item.uniform_fee)
 			hostel_exp = flt(item.hostel_subsidy_claimed)
+
+			if child_exp > ANNUAL_CEA_CEILING:
+				frappe.throw(
+					_("Row #{0} ({1}): CEA reimbursement cannot exceed ₹2,250/month (₹27,000/annum) per child under DoPT Rules. You entered ₹{2:,.2f}.").format(
+						idx, item.child_name or "Child", child_exp
+					),
+					title=_("CEA Ceiling Exceeded")
+				)
+			if hostel_exp > ANNUAL_HOSTEL_CEILING:
+				frappe.throw(
+					_("Row #{0} ({1}): Hostel Subsidy cannot exceed ₹6,750/month (₹81,000/annum) per child. You entered ₹{2:,.2f}.").format(
+						idx, item.child_name or "Child", hostel_exp
+					),
+					title=_("Hostel Subsidy Ceiling Exceeded")
+				)
+
 			item.total_claimed_child = child_exp + hostel_exp
 			tot_claimed += item.total_claimed_child
 
-			# Admissible cap per child
 			adm_cea = min(child_exp, ANNUAL_CEA_CEILING)
 			adm_hostel = min(hostel_exp, ANNUAL_HOSTEL_CEILING)
 			tot_admissible += (adm_cea + adm_hostel)
 
 		self.total_amount_claimed = tot_claimed
 		self.total_amount_admissible = tot_admissible
-
-		if not self.total_amount_sanctioned or self.total_amount_sanctioned == 0:
-			self.total_amount_sanctioned = tot_admissible
+		self.total_amount_sanctioned = tot_admissible
