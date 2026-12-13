@@ -8,6 +8,24 @@ from frappe.utils import flt, cint
 class TADAFinalClaim(Document):
 	def validate(self):
 		self.calculate_tada_bill()
+		self.sync_claim_status()
+
+	def sync_claim_status(self):
+		"""Keep Claim Status synchronized with workflow_state."""
+		state = getattr(self, "workflow_state", None)
+		if not state:
+			return
+		mapping = {
+			"Claim Drafted": "Draft",
+			"Under Verification": "Submitted by Claimant",
+			"Scrutinized by Office": "Submitted by Claimant",
+			"Countersigned by Controlling Officer": "Verified by Controlling Officer",
+			"Sanctioned for Payment": "Passed by PCDA HQ",
+			"Returned for Rectification": "Draft",
+			"Rejected": "Rejected",
+		}
+		if state in mapping:
+			self.status = mapping[state]
 
 	def before_workflow_action(self, action=None):
 		"""Prevent self-approval and non-applicant submission on TA/DA Final Claim."""

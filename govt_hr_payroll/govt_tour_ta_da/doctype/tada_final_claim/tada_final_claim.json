@@ -146,12 +146,13 @@
    "reqd": 1
   },
   {
-   "default": "Submitted by Claimant",
+   "default": "Draft",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Claim Status",
    "options": "Draft\nSubmitted by Claimant\nVerified by Controlling Officer\nPassed by PCDA HQ\nDisbursed\nRejected",
+   "read_only": 1,
    "reqd": 1
   },
   {
