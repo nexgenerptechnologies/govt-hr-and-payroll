@@ -19,6 +19,20 @@ frappe.ui.form.on('CGHS Medical Claim', {
 		if (!is_privileged) {
 			frm.set_df_property('employee', 'read_only', 1);
 		}
+
+		// DDO / Office Scrutiny fields must be read-only for the applicant
+		const is_ddo_or_admin = frappe.user.has_role('System Manager')
+			|| frappe.user.has_role('Administrator')
+			|| frappe.user.has_role('Drawing and Disbursing Officer');
+		const is_da_or_admin = is_ddo_or_admin || frappe.user.has_role('Dealing Assistant');
+
+		if (!is_ddo_or_admin) {
+			frm.set_df_property('sanctioned_amount', 'read_only', 1);
+		}
+		if (!is_da_or_admin) {
+			frm.set_df_property('cghs_package_rate_verified', 'read_only', 1);
+			frm.set_df_property('remarks', 'read_only', 1);
+		}
 	},
 
 	opd_amount(frm) { recalculate_cghs_totals(frm); },
@@ -38,7 +52,4 @@ function recalculate_cghs_totals(frm) {
 
 	frm.set_value('total_amount_claimed', total);
 	frm.set_value('net_amount_claimed', net);
-	if (!frm.doc.sanctioned_amount || flt(frm.doc.sanctioned_amount) === 0) {
-		frm.set_value('sanctioned_amount', net);
-	}
 }

@@ -24,7 +24,7 @@ class CGHSMedicalClaim(Document):
 		adv = flt(self.medical_advance_taken)
 		self.net_amount_claimed = max(0.0, tot - adv)
 
-		if not self.sanctioned_amount or self.sanctioned_amount == 0:
+		if self.workflow_state == "Sanctioned for Payment" and not flt(self.sanctioned_amount):
 			self.sanctioned_amount = self.net_amount_claimed
 
 	def sync_claim_status(self):

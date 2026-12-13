@@ -555,7 +555,11 @@ a[href*="/desk#Flow"] {
 [data-label="Manage Dock"],
 [data-action="manage_dock"],
 .actions-btn-group .dropdown-menu [data-label="Help"],
-.page-actions .dropdown-menu [data-label="Help"] {
+.actions-btn-group .dropdown-menu li:has([data-label="Help"]),
+.actions-btn-group .dropdown-menu a:has([data-label="Help"]),
+.page-actions .dropdown-menu [data-label="Help"],
+.page-actions .dropdown-menu li:has([data-label="Help"]),
+.page-actions .dropdown-menu a:has([data-label="Help"]) {
 	display: none !important;
 	visibility: hidden !important;
 	pointer-events: none !important;
@@ -573,9 +577,8 @@ a[href*="/desk#Flow"] {
 
 		// 1. Hide 'Manage Dock' in user menu & 'Help' in Form Actions dropdown
 		document.querySelectorAll('.dropdown-menu a, .dropdown-menu button, .dropdown-menu li, .dropdown-menu div, .popover a, .popover button, .body-sidebar a, .body-sidebar button, .body-sidebar li, [role="menu"] [role="menuitem"]').forEach(function (item) {
-			if (item.children.length > 3) return;
-			const txt = (item.textContent || "").trim().toLowerCase();
-			if (txt === "manage dock") {
+			const txt = (item.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+			if (item.children.length <= 3 && txt === "manage dock") {
 				item.style.setProperty("display", "none", "important");
 				const li = item.closest("li");
 				if (li) li.style.setProperty("display", "none", "important");
@@ -628,9 +631,16 @@ a[href*="/desk#Flow"] {
 	if (!window.__govtSidebarClickBound) {
 		window.__govtSidebarClickBound = true;
 		document.addEventListener("click", function () {
+			cleanUserMenuAndSettings();
 			setTimeout(cleanUserMenuAndSettings, 30);
 			setTimeout(cleanUserMenuAndSettings, 150);
 		}, true);
+		if (typeof $ !== "undefined") {
+			$(document).on("show.bs.dropdown", function () {
+				cleanUserMenuAndSettings();
+				setTimeout(cleanUserMenuAndSettings, 10);
+			});
+		}
 	}
 
 	function enhanceGovtSidebar() {
