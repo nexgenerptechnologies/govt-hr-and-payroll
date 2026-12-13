@@ -7,8 +7,31 @@ from frappe.utils import flt, cint
 
 class TADAFinalClaim(Document):
 	def validate(self):
+		self.validate_unique_movement_order()
 		self.calculate_tada_bill()
 		self.sync_claim_status()
+
+	def validate_unique_movement_order(self):
+		"""Ensure a Tour Movement Order cannot be claimed in multiple TADA Final Claims."""
+		if not getattr(self, "movement_order", None):
+			return
+		existing = frappe.db.sql(
+			"""
+			SELECT name FROM `tabTADA Final Claim`
+			WHERE movement_order = %s
+			  AND name != %s
+			  AND docstatus < 2
+			  AND COALESCE(workflow_state, '') != 'Rejected'
+			LIMIT 1
+			""",
+			(self.movement_order, self.name or ""),
+		)
+		if existing:
+			frappe.throw(
+				frappe._("Movement Order {0} has already been claimed in TADA Final Claim {1}.").format(
+					self.movement_order, existing[0][0]
+				)
+			)
 
 	def sync_claim_status(self):
 		"""Keep Claim Status synchronized with workflow_state."""
@@ -134,3 +157,41 @@ def get_7th_cpc_entitlements(pay_matrix_level):
 		return (937.5, 1000.0)
 	else:
 		return (562.5, 625.0)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_unclaimed_movement_orders(doctype, txt, searchfield, start, page_len, filters):
+	"""Return approved Tour Movement Orders that have not yet been claimed."""
+	filters = filters or {}
+	employee = filters.get("employee") or ""
+	current_name = filters.get("current_name") or ""
+
+	emp_cond = "AND tmo.employee = %(employee)s" if employee else ""
+	return frappe.db.sql(
+		f"""
+		SELECT tmo.name, tmo.order_no, tmo.station_to, tmo.departure_date
+		FROM `tabTour Movement Order` tmo
+		WHERE tmo.docstatus = 1
+		  {emp_cond}
+		  AND (tmo.name LIKE %(txt)s OR tmo.order_no LIKE %(txt)s OR tmo.station_to LIKE %(txt)s)
+		  AND tmo.name NOT IN (
+		      SELECT tc.movement_order
+		      FROM `tabTADA Final Claim` tc
+		      WHERE tc.movement_order IS NOT NULL
+		        AND tc.movement_order != ''
+		        AND tc.docstatus < 2
+		        AND COALESCE(tc.workflow_state, '') != 'Rejected'
+		        AND tc.name != %(current_name)s
+		  )
+		ORDER BY tmo.departure_date DESC, tmo.modified DESC
+		LIMIT %(page_len)s OFFSET %(start)s
+		""",
+		{
+			"employee": employee,
+			"current_name": current_name,
+			"txt": f"%{txt}%",
+			"page_len": cint(page_len) or 20,
+			"start": cint(start) or 0,
+		},
+	)

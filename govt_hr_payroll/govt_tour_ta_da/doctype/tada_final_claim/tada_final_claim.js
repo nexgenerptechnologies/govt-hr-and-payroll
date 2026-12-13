@@ -18,14 +18,14 @@ frappe.ui.form.on('TADA Final Claim', {
 			frm.set_df_property('employee', 'read_only', 1);
 		}
 
-		// Filter Movement Order Reference to the claimant's approved Tour Movement Orders
-		frm.set_query('movement_order', () => {
-			const filters = { docstatus: 1 };
-			if (frm.doc.employee) {
-				filters.employee = frm.doc.employee;
+		// Filter Movement Order Reference to unclaimed, approved Tour Movement Orders for this employee
+		frm.set_query('movement_order', () => ({
+			query: 'govt_hr_payroll.govt_tour_ta_da.doctype.tada_final_claim.tada_final_claim.get_unclaimed_movement_orders',
+			filters: {
+				employee: frm.doc.employee || '',
+				current_name: frm.doc.name || ''
 			}
-			return { filters };
-		});
+		}));
 	},
 
 	movement_order(frm) {
@@ -40,17 +40,18 @@ frappe.ui.form.on('TADA Final Claim', {
 				if (r.station_to) frm.set_value('station_to', r.station_to);
 				if (r.departure_date) frm.set_value('dep_date', r.departure_date);
 				if (r.return_date) frm.set_value('return_date', r.return_date);
-				if (r.ta_advance_sanctioned !== undefined && r.ta_advance_sanctioned !== null) {
-					frm.set_value('advance_drawn', r.ta_advance_sanctioned);
+				if (r.ta_advance_sanctioned !== undefined && r.ta_advance_sanctioned !== null && frm.fields_dict.advance_amount_received) {
+					frm.set_value('advance_amount_received', r.ta_advance_sanctioned);
 				}
 				if (!frm.doc.employee && r.employee) {
 					frm.set_value('employee', r.employee);
 				}
+				recalculate_tada_totals(frm);
 			}
 		);
 	},
 
-	advance_drawn(frm) {
+	advance_amount_received(frm) {
 		recalculate_tada_totals(frm);
 	}
 });
@@ -92,20 +93,24 @@ frappe.ui.form.on('TADA Food Item', {
 });
 
 function recalculate_tada_totals(frm) {
-	let total = 0;
+	let fare = 0;
+	let hotel = 0;
+	let food = 0;
 	(frm.doc.journey_items || []).forEach((j) => {
-		total += flt(j.amount_claimed);
+		fare += flt(j.amount_claimed);
 	});
 	(frm.doc.hotel_items || []).forEach((h) => {
-		total += flt(h.total_hotel_claimed || (flt(h.no_of_days || 1) * flt(h.daily_rate_claimed)));
+		hotel += flt(h.total_hotel_claimed || (flt(h.no_of_days || 1) * flt(h.daily_rate_claimed)));
 	});
 	(frm.doc.food_items || []).forEach((f) => {
-		total += flt(f.food_amount_claimed);
+		food += flt(f.food_amount_claimed);
 	});
-	if (frm.fields_dict.total_amount_claimed) {
-		frm.set_value('total_amount_claimed', total);
-	}
-	if (frm.fields_dict.net_payable_amount) {
-		frm.set_value('net_payable_amount', total - flt(frm.doc.advance_drawn));
+	const total = fare + hotel + food;
+	if (frm.fields_dict.total_fare_claimed) frm.set_value('total_fare_claimed', fare);
+	if (frm.fields_dict.total_hotel_claimed) frm.set_value('total_hotel_claimed', hotel);
+	if (frm.fields_dict.total_food_claimed) frm.set_value('total_food_claimed', food);
+	if (frm.fields_dict.total_amount_claimed) frm.set_value('total_amount_claimed', total);
+	if (frm.fields_dict.balance_amount_claimed) {
+		frm.set_value('balance_amount_claimed', total - flt(frm.doc.advance_amount_received));
 	}
 }
