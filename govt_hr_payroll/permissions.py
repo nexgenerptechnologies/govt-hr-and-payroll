@@ -276,7 +276,7 @@ def has_leave_ledger_permission(doc, ptype="read", user=None):
 
 def get_do_part_two_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Section Officer", "Drawing and Disbursing Officer"}:
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer"}:
 		return ""
 
 	if emp_id:
@@ -286,7 +286,7 @@ def get_do_part_two_permission_query_conditions(user=None):
 
 def has_do_part_two_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Section Officer", "Drawing and Disbursing Officer"}:
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer"}:
 		return True
 
 	if getattr(doc, "docstatus", 0) == 1 and emp_id and getattr(doc, "employee", None) == emp_id:

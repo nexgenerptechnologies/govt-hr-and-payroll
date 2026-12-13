@@ -86,6 +86,17 @@ frappe.ui.form.on("CCS Leave Application", {
 					});
 				}
 			} else if (frappe.session.user !== "Administrator") {
+				// Approvers cannot modify the applicant's leave dates, type, or Half Day checkbox
+				if (!frm.is_new()) {
+					const leave_detail_fields = [
+						"employee", "leave_type", "from_date", "to_date",
+						"half_day", "half_day_date", "half_day_session",
+						"reason_for_leave", "prefix_from_date", "prefix_to_date",
+						"suffix_from_date", "suffix_to_date", "address_during_leave", "contact_number"
+					];
+					leave_detail_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
+				}
+
 				// Enforce strict stage-based workflow buttons for Reporting Officer vs Sanctioning Authority
 				const wf_state = frm.doc.workflow_state || frm.doc.status;
 				const is_ro = user_emp && frm.doc.reports_to && user_emp === frm.doc.reports_to;
