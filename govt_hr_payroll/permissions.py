@@ -134,7 +134,12 @@ def _has_employee_doc_permission(doc, ptype="read", user=None):
 	return False
 
 
-def _claim_query_condition(doctype, user, draft_states=("Claim Drafted", "Returned for Rectification", "Draft", "")):
+def _claim_query_condition(
+	doctype,
+	user,
+	draft_states=("Claim Drafted", "Returned for Rectification", "Draft", ""),
+	reviewer_roles=None,
+):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
 	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
 		return ""
@@ -145,14 +150,20 @@ def _claim_query_condition(doctype, user, draft_states=("Claim Drafted", "Return
 		own_cond += f" OR `tab{doctype}`.`employee` = {frappe.db.escape(emp_id)}"
 	own_cond += ")"
 
-	if has_full_access or is_approver:
+	allowed = reviewer_roles or {"Dealing Assistant", "Drawing and Disbursing Officer"}
+	if roles & allowed:
 		states_sql = ", ".join(frappe.db.escape(s) for s in draft_states)
 		return f"({own_cond} OR COALESCE(`tab{doctype}`.`workflow_state`, '') NOT IN ({states_sql}))"
 
 	return own_cond
 
 
-def _has_claim_permission(doc, user, draft_states=("Claim Drafted", "Returned for Rectification", "Draft", "")):
+def _has_claim_permission(
+	doc,
+	user,
+	draft_states=("Claim Drafted", "Returned for Rectification", "Draft", ""),
+	reviewer_roles=None,
+):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
 	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
 		return True
@@ -160,7 +171,8 @@ def _has_claim_permission(doc, user, draft_states=("Claim Drafted", "Returned fo
 	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
 		return True
 
-	if (has_full_access or is_approver) and getattr(doc, "workflow_state", "") not in draft_states:
+	allowed = reviewer_roles or {"Dealing Assistant", "Drawing and Disbursing Officer"}
+	if (roles & allowed) and getattr(doc, "workflow_state", "") not in draft_states:
 		return True
 
 	return False
@@ -219,11 +231,19 @@ def has_tour_order_permission(doc, ptype="read", user=None):
 
 
 def get_tada_claim_permission_query_conditions(user=None):
-	return _claim_query_condition("TADA Final Claim", user)
+	return _claim_query_condition(
+		"TADA Final Claim",
+		user,
+		reviewer_roles={"Dealing Assistant", "Controlling Officer", "Drawing and Disbursing Officer"},
+	)
 
 
 def has_tada_claim_permission(doc, ptype="read", user=None):
-	return _has_claim_permission(doc, user)
+	return _has_claim_permission(
+		doc,
+		user,
+		reviewer_roles={"Dealing Assistant", "Controlling Officer", "Drawing and Disbursing Officer"},
+	)
 
 
 def get_cghs_claim_permission_query_conditions(user=None):
