@@ -54,12 +54,36 @@ frappe.ui.form.on("CCS Leave Application", {
 							frm.set_df_property(f, "read_only", 1);
 						});
 					}
-					const ro_label = frm.doc.reports_to || "Reporting Officer";
-					const sa_label = frm.doc.leave_approver || "Sanctioning Authority";
-					frm.dashboard.set_headline_alert(
-						__(`<b>Application Submitted & Locked</b>: This leave application is pending with your Reporting Officer (${ro_label}) / Sanctioning Authority (${sa_label}). You cannot amend or modify dates/details while under official scrutiny.`),
-						"blue"
-					);
+
+					const fetchName = (empCode, fallback) => {
+						if (!empCode) return Promise.resolve(fallback);
+						return frappe.db.get_value("Govt Employee", empCode, "employee_name")
+							.then(res => (res && res.message && res.message.employee_name) ? res.message.employee_name : empCode)
+							.catch(() => empCode);
+					};
+
+					Promise.all([
+						fetchName(frm.doc.reports_to, "Reporting Officer"),
+						fetchName(frm.doc.leave_approver, "Sanctioning Authority")
+					]).then(([ro_name, sa_name]) => {
+						frm.dashboard.clear_headline();
+						if (frm.doc.docstatus === 1 || current_state === "Sanctioned" || current_state === "Sanctioned by Competent Authority") {
+							frm.dashboard.set_headline_alert(
+								__(`<b>Leave Sanctioned</b>: Your leave application has been approved by Sanctioning Authority (${sa_name}).`),
+								"green"
+							);
+						} else if (current_state === "Rejected") {
+							frm.dashboard.set_headline_alert(
+								__(`<b>Leave Rejected</b>: This leave application was rejected.`),
+								"red"
+							);
+						} else {
+							frm.dashboard.set_headline_alert(
+								__(`<b>Application Submitted & Locked</b>: This leave application is pending with your Reporting Officer (${ro_name}) / Sanctioning Authority (${sa_name}). You cannot amend or modify dates/details while under official scrutiny.`),
+								"blue"
+							);
+						}
+					});
 				}
 			} else if (frappe.session.user !== "Administrator") {
 				// Enforce strict stage-based workflow buttons for Reporting Officer vs Sanctioning Authority

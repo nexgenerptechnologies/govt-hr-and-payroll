@@ -346,8 +346,8 @@
    "write": 1,
    "create": 1,
    "submit": 1,
-   "cancel": 1,
-   "amend": 1,
+   "cancel": 0,
+   "amend": 0,
    "print": 1,
    "email": 1,
    "share": 1
@@ -370,8 +370,8 @@
    "write": 1,
    "create": 0,
    "submit": 1,
-   "cancel": 1,
-   "amend": 1,
+   "cancel": 0,
+   "amend": 0,
    "print": 1,
    "email": 1,
    "share": 1

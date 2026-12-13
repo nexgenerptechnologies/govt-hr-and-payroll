@@ -551,7 +551,9 @@ a[href*="/desk#Flow"] {
 .body-sidebar [data-label="Edit Sidebar"],
 .body-sidebar [data-label="Help"],
 .body-sidebar [data-label="Modules"],
-.body-sidebar [data-label="Apps"] {
+.body-sidebar [data-label="Apps"],
+[data-label="Manage Dock"],
+[data-action="manage_dock"] {
 	display: none !important;
 	visibility: hidden !important;
 	pointer-events: none !important;
@@ -617,6 +619,14 @@ a[href*="/desk#Flow"] {
 	}
 
 	// 2. ENHANCE AND COLORIZE SIDEBAR (DYNAMIC VIBRANT BADGES, NO ELLIPSIS, NO FLOW, NO SCROLLBAR)
+	if (!window.__govtSidebarClickBound) {
+		window.__govtSidebarClickBound = true;
+		document.addEventListener("click", function () {
+			setTimeout(cleanUserMenuAndSettings, 30);
+			setTimeout(cleanUserMenuAndSettings, 150);
+		}, true);
+	}
+
 	function enhanceGovtSidebar() {
 		injectGovtStyles();
 		cleanUserMenuAndSettings();
