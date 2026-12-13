@@ -43,10 +43,10 @@ class CGHSMedicalClaim(Document):
 		if state in mapping:
 			self.status = mapping[state]
 
-	def before_workflow_action(self):
+	def before_workflow_action(self, action=None):
 		"""Prevent self-approval by the applicant on their own CGHS medical claim."""
-		action = frappe.form_dict.get("action") or ""
-		if action in ("Verify & Forward to DDO", "Sanction Claim", "Reject"):
+		action = action or frappe.form_dict.get("action") or ""
+		if action in ("Verify & Forward to DDO", "Sanction Claim", "Reject Claim", "Reject"):
 			emp_user = frappe.db.get_value("Govt Employee", self.employee, "user_id")
 			if emp_user and emp_user == frappe.session.user and frappe.session.user != "Administrator":
 				frappe.throw(_("You cannot verify, sanction, or reject your own CGHS Medical Claim."))

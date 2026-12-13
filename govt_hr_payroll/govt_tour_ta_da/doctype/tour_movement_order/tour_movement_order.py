@@ -68,9 +68,9 @@ class TourMovementOrder(Document):
 		if state in mapping:
 			self.status = mapping[state]
 
-	def before_workflow_action(self):
+	def before_workflow_action(self, action=None):
 		"""Enforce zero self-approval and strict RO -> CO hierarchy on Tour Movement Orders."""
-		action = frappe.form_dict.get("action") or ""
+		action = action or frappe.form_dict.get("action") or ""
 		user = frappe.session.user
 		if user == "Administrator":
 			return

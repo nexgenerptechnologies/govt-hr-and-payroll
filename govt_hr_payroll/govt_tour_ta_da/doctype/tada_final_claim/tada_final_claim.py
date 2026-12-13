@@ -9,6 +9,14 @@ class TADAFinalClaim(Document):
 	def validate(self):
 		self.calculate_tada_bill()
 
+	def before_workflow_action(self, action=None):
+		"""Prevent self-approval by the claimant on their own TA/DA Final Claim."""
+		action = action or frappe.form_dict.get("action") or ""
+		if action in ("Audit Tour Claims", "Countersign Claim", "Sanction Travel Bill", "Return to Claimant", "Return with Queries"):
+			emp_user = frappe.db.get_value("Govt Employee", self.employee, "user_id")
+			if emp_user and emp_user == frappe.session.user and frappe.session.user != "Administrator":
+				frappe.throw(frappe._("You cannot audit, countersign, or sanction your own TA/DA Final Claim."))
+
 	def calculate_tada_bill(self):
 		hotel_cap, food_cap = get_7th_cpc_entitlements(self.pay_matrix_level)
 

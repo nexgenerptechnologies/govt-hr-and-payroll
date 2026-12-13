@@ -76,7 +76,7 @@ def has_govt_employee_permission(doc, ptype="read", user=None):
 
 def get_leave_application_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if has_full_access:
+	if roles & {"Administrator", "System Manager"}:
 		return ""
 
 	escaped_user = frappe.db.escape(user)
@@ -84,24 +84,22 @@ def get_leave_application_permission_query_conditions(user=None):
 	if emp_id:
 		escaped_emp = frappe.db.escape(emp_id)
 		conditions.append(f"`tabCCS Leave Application`.`employee` = {escaped_emp}")
-		if is_approver:
-			conditions.append(f"`tabCCS Leave Application`.`reports_to` = {escaped_emp}")
-			conditions.append(f"`tabCCS Leave Application`.`leave_approver` = {escaped_emp}")
+		conditions.append(f"`tabCCS Leave Application`.`reports_to` = {escaped_emp}")
+		conditions.append(f"`tabCCS Leave Application`.`leave_approver` = {escaped_emp}")
 
 	return "(" + " OR ".join(conditions) + ")"
 
 
 def has_leave_application_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if has_full_access:
+	if roles & {"Administrator", "System Manager"}:
 		return True
 
 	if doc.owner == user or (emp_id and doc.employee == emp_id):
 		return True
 
-	if is_approver and emp_id:
-		if doc.reports_to == emp_id or doc.leave_approver == emp_id:
-			return True
+	if emp_id and (doc.reports_to == emp_id or doc.leave_approver == emp_id):
+		return True
 
 	return False
 
