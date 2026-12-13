@@ -71,7 +71,7 @@ def setup_page_workspace_permissions():
 	# 1. Purge all Custom DocPerm for app-owned DocTypes to prevent overriding JSON permissions
 	custom_doctypes = [
 		"CCS Leave Type", "CCS Leave Ledger Entry", "CCS Leave Application",
-		"Govt Employee", "Govt Office Unit", "Tour Movement Order",
+		"DO Part Two Order", "Govt Employee", "Govt Office Unit", "Tour Movement Order",
 		"TADA Final Claim", "CEA Claim", "CGHS Medical Claim",
 		"Govt Income Tax Statement", "Due Drawn Arrear", "Govt Pay Bill",
 		"Supplementary Pay Bill"

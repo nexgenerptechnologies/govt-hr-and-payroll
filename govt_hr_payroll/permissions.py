@@ -234,6 +234,67 @@ def has_cghs_claim_permission(doc, ptype="read", user=None):
 	return _has_claim_permission(doc, user)
 
 
+def get_leave_ledger_permission_query_conditions(user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if has_full_access:
+		return ""
+
+	if not emp_id:
+		return "1=0"
+
+	escaped_emp = frappe.db.escape(emp_id)
+	if is_approver:
+		return (
+			f"(`tabCCS Leave Ledger Entry`.`employee` = {escaped_emp} "
+			f"OR `tabCCS Leave Ledger Entry`.`employee` IN ("
+			f"SELECT `name` FROM `tabGovt Employee` "
+			f"WHERE `reports_to` = {escaped_emp} OR `leave_approver` = {escaped_emp}))"
+		)
+
+	return f"`tabCCS Leave Ledger Entry`.`employee` = {escaped_emp}"
+
+
+def has_leave_ledger_permission(doc, ptype="read", user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if has_full_access:
+		return True
+
+	if not emp_id:
+		return False
+
+	doc_emp = getattr(doc, "employee", None)
+	if doc_emp == emp_id:
+		return True
+
+	if is_approver and doc_emp:
+		emp_meta = frappe.db.get_value("Govt Employee", doc_emp, ["reports_to", "leave_approver"], as_dict=True)
+		if emp_meta and (emp_meta.reports_to == emp_id or emp_meta.leave_approver == emp_id):
+			return True
+
+	return False
+
+
+def get_do_part_two_permission_query_conditions(user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Section Officer", "Drawing and Disbursing Officer"}:
+		return ""
+
+	if emp_id:
+		return f"(`tabDO Part Two Order`.`docstatus` = 1 AND `tabDO Part Two Order`.`employee` = {frappe.db.escape(emp_id)})"
+	return "1=0"
+
+
+def has_do_part_two_permission(doc, ptype="read", user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Section Officer", "Drawing and Disbursing Officer"}:
+		return True
+
+	if getattr(doc, "docstatus", 0) == 1 and emp_id and getattr(doc, "employee", None) == emp_id:
+		return True
+
+	return False
+
+
 # ---------------------------------------------------------------------------
 # 4. Frappe User DocType (prevent non-admin employees from listing all users)
 # ---------------------------------------------------------------------------

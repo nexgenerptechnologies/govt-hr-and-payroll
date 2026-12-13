@@ -225,8 +225,8 @@
   {
    "role": "Govt Employee",
    "read": 1,
-   "write": 1,
-   "create": 1,
+   "write": 0,
+   "create": 0,
    "submit": 0,
    "cancel": 0,
    "amend": 0,

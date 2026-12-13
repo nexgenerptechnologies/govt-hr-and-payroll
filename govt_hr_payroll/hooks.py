@@ -39,6 +39,8 @@ permission_query_conditions = {
 	"Tour Movement Order": "govt_hr_payroll.permissions.get_tour_order_permission_query_conditions",
 	"TADA Final Claim": "govt_hr_payroll.permissions.get_tada_claim_permission_query_conditions",
 	"CGHS Medical Claim": "govt_hr_payroll.permissions.get_cghs_claim_permission_query_conditions",
+	"CCS Leave Ledger Entry": "govt_hr_payroll.permissions.get_leave_ledger_permission_query_conditions",
+	"DO Part Two Order": "govt_hr_payroll.permissions.get_do_part_two_permission_query_conditions",
 }
 
 has_permission = {
@@ -49,4 +51,6 @@ has_permission = {
 	"Tour Movement Order": "govt_hr_payroll.permissions.has_tour_order_permission",
 	"TADA Final Claim": "govt_hr_payroll.permissions.has_tada_claim_permission",
 	"CGHS Medical Claim": "govt_hr_payroll.permissions.has_cghs_claim_permission",
+	"CCS Leave Ledger Entry": "govt_hr_payroll.permissions.has_leave_ledger_permission",
+	"DO Part Two Order": "govt_hr_payroll.permissions.has_do_part_two_permission",
 }
