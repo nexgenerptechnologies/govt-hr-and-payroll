@@ -1599,7 +1599,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 							<td style="max-width:260px;white-space:normal;"><b>${esc(item.reason)}</b></td>
 							<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.action_needed || item.stage)}</span></td>
 							<td style="text-align:center;vertical-align:middle;">
-								<a href="${esc(item.route)}" class="btn btn-xs btn-primary" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;">Review & Act →</a>
+								<button type="button" class="btn btn-xs btn-primary govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;border:none;cursor:pointer;">Review & Act →</button>
 							</td>
 						</tr>`;
 				});
@@ -1635,7 +1635,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 						<td><span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
 						<td><b>${esc(item.pending_with)}</b></td>
 						<td style="text-align:center;">
-							<a href="${esc(item.route)}" class="btn btn-xs btn-default" style="font-weight:600;border-radius:5px;">View</a>
+							<button type="button" class="btn btn-xs btn-default govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="font-weight:600;border-radius:5px;cursor:pointer;">View</button>
 						</td>
 					</tr>`;
 			});
@@ -1643,6 +1643,19 @@ a[href*="do-part" i] .sidebar-item-icon {
 		}
 
 		approvalsBox.innerHTML = html;
+		approvalsBox.querySelectorAll('.govt-open-doc').forEach(function(btn) {
+			btn.addEventListener('click', function(e) {
+				e.preventDefault();
+				const dt = btn.getAttribute('data-doctype');
+				const dn = btn.getAttribute('data-name');
+				if (dt && dn && typeof frappe !== 'undefined' && frappe.set_route) {
+					frappe.set_route('Form', dt, dn);
+				} else {
+					const rt = btn.getAttribute('data-route');
+					if (rt) window.location.href = rt;
+				}
+			});
+		});
 	}
 
 	function loadPendingApprovals() {

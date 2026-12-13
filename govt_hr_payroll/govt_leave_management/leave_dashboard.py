@@ -391,9 +391,6 @@ def get_pending_approvals_dashboard():
 				if is_admin or (is_ro and emp_id and row.reports_to == emp_id):
 					needs_my_action = True
 					action_needed = "Pending RO Recommendation"
-				elif is_da and state == "Applied":
-					needs_my_action = True
-					action_needed = "Pending DA Scrutiny"
 			elif state in ("Recommended", "Recommended by RO"):
 				if is_admin or ((is_ca or is_co) and emp_id and row.leave_approver == emp_id):
 					needs_my_action = True
