@@ -10,12 +10,12 @@ FULL_ACCESS_ROLES = {
 	"Govt HR Admin",
 	"Drawing and Disbursing Officer",
 	"Dealing Assistant",
-	"Section Officer",
 	"Pay and Accounts Officer",
 }
 
 APPROVER_ROLES = {
 	"Reporting Officer",
+	"Section Officer",
 	"Competent Authority",
 	"Controlling Officer",
 }
