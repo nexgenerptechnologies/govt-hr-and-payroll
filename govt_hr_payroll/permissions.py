@@ -76,7 +76,7 @@ def has_govt_employee_permission(doc, ptype="read", user=None):
 
 def get_leave_application_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager"}:
+	if user == "Administrator" or "System Manager" in roles:
 		return ""
 
 	escaped_user = frappe.db.escape(user)
@@ -85,21 +85,35 @@ def get_leave_application_permission_query_conditions(user=None):
 		escaped_emp = frappe.db.escape(emp_id)
 		conditions.append(f"`tabCCS Leave Application`.`employee` = {escaped_emp}")
 		conditions.append(f"`tabCCS Leave Application`.`reports_to` = {escaped_emp}")
-		conditions.append(f"`tabCCS Leave Application`.`leave_approver` = {escaped_emp}")
+		conditions.append(
+			f"(`tabCCS Leave Application`.`leave_approver` = {escaped_emp} "
+			f"AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
+			f"('Recommended', 'Recommended by RO', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected'))"
+		)
 
 	return "(" + " OR ".join(conditions) + ")"
 
 
 def has_leave_application_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager"}:
+	if user == "Administrator" or "System Manager" in roles:
 		return True
 
 	if doc.owner == user or (emp_id and doc.employee == emp_id):
 		return True
 
-	if emp_id and (doc.reports_to == emp_id or doc.leave_approver == emp_id):
-		return True
+	if emp_id:
+		if doc.reports_to == emp_id:
+			return True
+		state = getattr(doc, "workflow_state", "") or ""
+		if doc.leave_approver == emp_id and state in (
+			"Recommended",
+			"Recommended by RO",
+			"Sanctioned",
+			"Sanctioned by Competent Authority",
+			"Rejected",
+		):
+			return True
 
 	return False
 
@@ -132,124 +146,115 @@ def _has_employee_doc_permission(doc, ptype="read", user=None):
 	return False
 
 
-def _claim_query_condition(
-	doctype,
-	user,
-	draft_states=("Claim Drafted", "Returned for Rectification", "Draft", ""),
-	reviewer_roles=None,
-):
+def _stage_claim_query_condition(doctype, user, role_state_map):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+	if user == "Administrator" or "System Manager" in roles:
 		return ""
 
 	escaped_user = frappe.db.escape(user)
-	own_cond = f"(`tab{doctype}`.`owner` = {escaped_user}"
+	conditions = [f"`tab{doctype}`.`owner` = {escaped_user}"]
 	if emp_id:
-		own_cond += f" OR `tab{doctype}`.`employee` = {frappe.db.escape(emp_id)}"
-	own_cond += ")"
+		conditions.append(f"`tab{doctype}`.`employee` = {frappe.db.escape(emp_id)}")
 
-	allowed = reviewer_roles or {"Dealing Assistant", "Drawing and Disbursing Officer"}
-	if roles & allowed:
-		states_sql = ", ".join(frappe.db.escape(s) for s in draft_states)
-		return f"({own_cond} OR COALESCE(`tab{doctype}`.`workflow_state`, '') NOT IN ({states_sql}))"
+	for role, allowed_states in role_state_map.items():
+		if role in roles:
+			states_sql = ", ".join(frappe.db.escape(s) for s in allowed_states)
+			conditions.append(f"COALESCE(`tab{doctype}`.`workflow_state`, '') IN ({states_sql})")
 
-	return own_cond
+	return "(" + " OR ".join(conditions) + ")"
 
 
-def _has_claim_permission(
-	doc,
-	user,
-	draft_states=("Claim Drafted", "Returned for Rectification", "Draft", ""),
-	reviewer_roles=None,
-):
+def _has_stage_claim_permission(doc, user, role_state_map):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
-		return True
-
-	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
-		return True
-
-	allowed = reviewer_roles or {"Dealing Assistant", "Drawing and Disbursing Officer"}
-	if (roles & allowed) and getattr(doc, "workflow_state", "") not in draft_states:
-		return True
-
-	return False
-
-
-def get_cea_claim_permission_query_conditions(user=None):
-	return _claim_query_condition("CEA Claim", user, ("Claim Drafted", "Returned for Rectification", ""))
-
-
-def has_cea_claim_permission(doc, ptype="read", user=None):
-	return _has_claim_permission(doc, user, ("Claim Drafted", "Returned for Rectification", ""))
-
-
-def get_tour_order_permission_query_conditions(user=None):
-	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
-		return ""
-
-	escaped_user = frappe.db.escape(user)
-	own_cond = f"(`tabTour Movement Order`.`owner` = {escaped_user}"
-	if emp_id:
-		own_cond += f" OR `tabTour Movement Order`.`employee` = {frappe.db.escape(emp_id)}"
-	own_cond += ")"
-
-	if emp_id and (is_approver or bool(roles & {"Section Officer"})):
-		escaped_emp = frappe.db.escape(emp_id)
-		approver_cond = (
-			f"((`tabTour Movement Order`.`reports_to` = {escaped_emp} "
-			f"OR `tabTour Movement Order`.`leave_approver` = {escaped_emp}) "
-			f"AND COALESCE(`tabTour Movement Order`.`workflow_state`, '') NOT IN ('Draft', 'Returned to Employee', ''))"
-		)
-		return f"({own_cond} OR {approver_cond})"
-
-	return own_cond
-
-
-def has_tour_order_permission(doc, ptype="read", user=None):
-	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin"}:
+	if user == "Administrator" or "System Manager" in roles:
 		return True
 
 	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
 		return True
 
 	state = getattr(doc, "workflow_state", "") or ""
-	if state in ("Draft", "Returned to Employee", ""):
-		return False
+	for role, allowed_states in role_state_map.items():
+		if role in roles and state in allowed_states:
+			return True
 
-	if emp_id and (
-		getattr(doc, "reports_to", None) == emp_id
-		or getattr(doc, "leave_approver", None) == emp_id
-	):
+	return False
+
+
+_DA_DDO_CLAIM_STAGE_MAP = {
+	"Dealing Assistant": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"),
+	"Drawing and Disbursing Officer": ("Scrutinized by Office", "Sanctioned for Payment", "Rejected"),
+}
+
+_TADA_STAGE_MAP = {
+	"Dealing Assistant": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
+	"Controlling Officer": ("Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
+	"Drawing and Disbursing Officer": ("Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
+}
+
+
+def get_cea_claim_permission_query_conditions(user=None):
+	return _stage_claim_query_condition("CEA Claim", user, _DA_DDO_CLAIM_STAGE_MAP)
+
+
+def has_cea_claim_permission(doc, ptype="read", user=None):
+	return _has_stage_claim_permission(doc, user, _DA_DDO_CLAIM_STAGE_MAP)
+
+
+def get_tour_order_permission_query_conditions(user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if user == "Administrator" or "System Manager" in roles:
+		return ""
+
+	escaped_user = frappe.db.escape(user)
+	conditions = [f"`tabTour Movement Order`.`owner` = {escaped_user}"]
+	if emp_id:
+		escaped_emp = frappe.db.escape(emp_id)
+		conditions.append(f"`tabTour Movement Order`.`employee` = {escaped_emp}")
+		if is_approver or "Section Officer" in roles:
+			conditions.append(
+				f"(`tabTour Movement Order`.`reports_to` = {escaped_emp} "
+				f"AND COALESCE(`tabTour Movement Order`.`workflow_state`, '') NOT IN ('Draft', 'Returned to Employee', ''))"
+			)
+			conditions.append(
+				f"(`tabTour Movement Order`.`leave_approver` = {escaped_emp} "
+				f"AND COALESCE(`tabTour Movement Order`.`workflow_state`, '') IN ('Recommended', 'Approved', 'Rejected'))"
+			)
+
+	return "(" + " OR ".join(conditions) + ")"
+
+
+def has_tour_order_permission(doc, ptype="read", user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if user == "Administrator" or "System Manager" in roles:
 		return True
+
+	if doc.owner == user or (emp_id and getattr(doc, "employee", None) == emp_id):
+		return True
+
+	state = getattr(doc, "workflow_state", "") or ""
+	if emp_id:
+		if getattr(doc, "reports_to", None) == emp_id and state not in ("Draft", "Returned to Employee", ""):
+			return True
+		if getattr(doc, "leave_approver", None) == emp_id and state in ("Recommended", "Approved", "Rejected"):
+			return True
 
 	return False
 
 
 def get_tada_claim_permission_query_conditions(user=None):
-	return _claim_query_condition(
-		"TADA Final Claim",
-		user,
-		reviewer_roles={"Dealing Assistant", "Controlling Officer", "Drawing and Disbursing Officer"},
-	)
+	return _stage_claim_query_condition("TADA Final Claim", user, _TADA_STAGE_MAP)
 
 
 def has_tada_claim_permission(doc, ptype="read", user=None):
-	return _has_claim_permission(
-		doc,
-		user,
-		reviewer_roles={"Dealing Assistant", "Controlling Officer", "Drawing and Disbursing Officer"},
-	)
+	return _has_stage_claim_permission(doc, user, _TADA_STAGE_MAP)
 
 
 def get_cghs_claim_permission_query_conditions(user=None):
-	return _claim_query_condition("CGHS Medical Claim", user)
+	return _stage_claim_query_condition("CGHS Medical Claim", user, _DA_DDO_CLAIM_STAGE_MAP)
 
 
 def has_cghs_claim_permission(doc, ptype="read", user=None):
-	return _has_claim_permission(doc, user)
+	return _has_stage_claim_permission(doc, user, _DA_DDO_CLAIM_STAGE_MAP)
 
 
 def get_leave_ledger_permission_query_conditions(user=None):

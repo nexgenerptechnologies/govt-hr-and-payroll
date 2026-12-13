@@ -335,7 +335,7 @@ def get_pending_approvals_dashboard():
 	"""
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context()
 	can_approve_anything = bool(has_full_access or is_approver)
-	is_admin = "Administrator" in roles or "System Manager" in roles or "Govt HR Admin" in roles
+	is_admin = (user == "Administrator") or ("System Manager" in roles)
 	is_ddo = "Drawing and Disbursing Officer" in roles
 	is_so = "Section Officer" in roles
 	is_da = "Dealing Assistant" in roles
