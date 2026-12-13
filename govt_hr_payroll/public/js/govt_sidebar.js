@@ -553,7 +553,9 @@ a[href*="/desk#Flow"] {
 .body-sidebar [data-label="Modules"],
 .body-sidebar [data-label="Apps"],
 [data-label="Manage Dock"],
-[data-action="manage_dock"] {
+[data-action="manage_dock"],
+.actions-btn-group .dropdown-menu [data-label="Help"],
+.page-actions .dropdown-menu [data-label="Help"] {
 	display: none !important;
 	visibility: hidden !important;
 	pointer-events: none !important;
@@ -575,8 +577,12 @@ a[href*="/desk#Flow"] {
 			const txt = (item.textContent || "").trim().toLowerCase();
 			if (txt === "manage dock") {
 				item.style.setProperty("display", "none", "important");
-			} else if (txt === "help" && item.closest(".actions-btn-group, .page-actions, .dropdown-menu")) {
+				const li = item.closest("li");
+				if (li) li.style.setProperty("display", "none", "important");
+			} else if (txt === "help" && item.closest(".actions-btn-group, .page-actions, .standard-actions, .dropdown-menu")) {
 				item.style.setProperty("display", "none", "important");
+				const li = item.closest("li");
+				if (li) li.style.setProperty("display", "none", "important");
 			}
 		});
 

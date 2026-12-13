@@ -5,7 +5,6 @@ frappe.ui.form.on("CCS Leave Application", {
 	refresh(frm) {
 		frm.trigger("auto_set_employee_for_self");
 		frm.trigger("toggle_half_day_fields");
-		frm.trigger("add_half_day_button");
 		frm.trigger("show_approver_details");
 		frm.trigger("enforce_applicant_restrictions");
 	},
@@ -156,50 +155,6 @@ frappe.ui.form.on("CCS Leave Application", {
 		} else {
 			frm.set_df_property("leave_approver", "description", __("Competent authority approving leave"));
 		}
-	},
-
-	add_half_day_button(frm) {
-		// Only allow Half Day helper on new drafts or when returned to the applicant for correction
-		if (frm.doc.docstatus !== 0) return;
-		const wf_state = frm.doc.workflow_state || frm.doc.status || "";
-		if (!frm.is_new() && wf_state !== "Returned to Employee") return;
-
-		frappe.db.get_value("Govt Employee", { "user_id": frappe.session.user }, "name", function(r) {
-			const user_emp = r ? r.name : null;
-			const is_applicant = frm.is_new() || (frm.doc.owner === frappe.session.user) || (user_emp && user_emp === frm.doc.employee);
-			if (!is_applicant && frappe.session.user !== "Administrator") return;
-
-			frm.add_custom_button(__("Apply Half Day (0.5d)"), function () {
-				frappe.prompt([
-					{
-						fieldname: "leave_date",
-						fieldtype: "Date",
-						label: __("Half Day Leave Date"),
-						reqd: 1,
-						default: frm.doc.from_date || frappe.datetime.get_today()
-					},
-					{
-						fieldname: "session",
-						fieldtype: "Select",
-						label: __("Session"),
-						options: "First Half (Morning Session)\nSecond Half (Afternoon Session)",
-						default: "First Half (Morning Session)",
-						reqd: 1
-					}
-				], function (vals) {
-					frm.set_value("half_day", 1);
-					frm.set_value("half_day_date", vals.leave_date);
-					frm.set_value("half_day_session", vals.session.includes("First") ? "First Half" : "Second Half");
-					frm.set_value("from_date", vals.leave_date);
-					frm.set_value("to_date", vals.leave_date);
-					frm.set_value("total_days", 0.5);
-					frappe.show_alert({
-						message: __("Half Day Leave applied: 0.5 Day on {0} ({1})").format(vals.leave_date, vals.session),
-						indicator: "green"
-					}, 6);
-				}, __("Apply Half Day Leave (0.5 Day)"), __("Set 0.5 Day"));
-			}, __("Actions"));
-		});
 	},
 
 	employee(frm) {
