@@ -10,12 +10,19 @@ class TADAFinalClaim(Document):
 		self.calculate_tada_bill()
 
 	def before_workflow_action(self, action=None):
-		"""Prevent self-approval by the claimant on their own TA/DA Final Claim."""
+		"""Prevent self-approval and non-applicant submission on TA/DA Final Claim."""
 		action = action or frappe.form_dict.get("action") or ""
-		if action in ("Audit Tour Claims", "Countersign Claim", "Sanction Travel Bill", "Return to Claimant", "Return with Queries"):
-			emp_user = frappe.db.get_value("Govt Employee", self.employee, "user_id")
-			if emp_user and emp_user == frappe.session.user and frappe.session.user != "Administrator":
-				frappe.throw(frappe._("You cannot audit, countersign, or sanction your own TA/DA Final Claim."))
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+		is_applicant = (user == applicant_user) or (user_emp and user_emp == self.employee)
+
+		if action in ("Submit Tour Bill", "Re-submit Tour Bill") and not is_applicant and "System Manager" not in frappe.get_roles(user):
+			frappe.throw(frappe._("Only the claimant can submit or re-submit their TA/DA Final Claim."))
+		if action in ("Audit Tour Claims", "Countersign Claim", "Sanction Travel Bill", "Return to Claimant", "Return with Queries") and is_applicant:
+			frappe.throw(frappe._("You cannot audit, countersign, or sanction your own TA/DA Final Claim."))
 
 	def calculate_tada_bill(self):
 		hotel_cap, food_cap = get_7th_cpc_entitlements(self.pay_matrix_level)

@@ -75,10 +75,15 @@ class TourMovementOrder(Document):
 		if user == "Administrator":
 			return
 
-		if action in ("Recommend Tour", "Approve Tour", "Reject Tour", "Return to Employee"):
-			emp_user = frappe.db.get_value("Govt Employee", self.employee, "user_id")
-			if emp_user and emp_user == user:
-				frappe.throw(_("You cannot recommend, approve, return, or reject your own Tour Movement Order."))
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+		is_applicant = (user == applicant_user) or (user_emp and user_emp == self.employee)
+
+		if action in ("Submit Tour Order", "Re-submit Tour Order") and not is_applicant and "System Manager" not in frappe.get_roles(user):
+			frappe.throw(_("Only the applicant can submit or re-submit their Tour Movement Order."))
+
+		if action in ("Recommend Tour", "Approve Tour", "Reject Tour", "Return to Employee") and is_applicant:
+			frappe.throw(_("You cannot recommend, approve, return, or reject your own Tour Movement Order."))
 
 		if action == "Recommend Tour" and self.reports_to:
 			ro_user = frappe.db.get_value("Govt Employee", self.reports_to, "user_id")

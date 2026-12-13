@@ -44,9 +44,16 @@ class CGHSMedicalClaim(Document):
 			self.status = mapping[state]
 
 	def before_workflow_action(self, action=None):
-		"""Prevent self-approval by the applicant on their own CGHS medical claim."""
+		"""Prevent self-approval and non-applicant submission on CGHS medical claim."""
 		action = action or frappe.form_dict.get("action") or ""
-		if action in ("Verify & Forward to DDO", "Sanction Claim", "Reject Claim", "Reject"):
-			emp_user = frappe.db.get_value("Govt Employee", self.employee, "user_id")
-			if emp_user and emp_user == frappe.session.user and frappe.session.user != "Administrator":
-				frappe.throw(_("You cannot verify, sanction, or reject your own CGHS Medical Claim."))
+		user = frappe.session.user
+		if user == "Administrator":
+			return
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+		is_applicant = (user == applicant_user) or (user_emp and user_emp == self.employee)
+
+		if action in ("Submit Claim", "Re-submit Claim") and not is_applicant and "System Manager" not in frappe.get_roles(user):
+			frappe.throw(_("Only the applicant can submit or re-submit their CGHS Medical Claim."))
+		if action in ("Verify & Forward to DDO", "Sanction Claim", "Reject Claim", "Reject", "Return to Individual", "Return with Queries") and is_applicant:
+			frappe.throw(_("You cannot verify, sanction, or reject your own CGHS Medical Claim."))

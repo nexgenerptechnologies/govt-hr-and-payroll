@@ -112,6 +112,17 @@ frappe.ui.form.on("CCS Leave Application", {
 						});
 					}, 150);
 					frm.disable_save();
+				} else if (wf_state === "Returned to Employee") {
+					// Only the applicant can edit & re-submit a returned leave application
+					setTimeout(() => {
+						$(".btn-workflow-action, .actions-btn-group .dropdown-menu li").each(function() {
+							const txt = $(this).text().trim();
+							if (["Re-submit Leave"].includes(txt)) {
+								$(this).remove();
+							}
+						});
+					}, 150);
+					frm.disable_save();
 				}
 			}
 		});

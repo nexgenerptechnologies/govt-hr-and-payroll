@@ -29,10 +29,15 @@ class CEAClaim(Document):
 		user = frappe.session.user
 		if user == "Administrator":
 			return
+		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
+		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+		is_applicant = (user == applicant_user) or (user_emp and user_emp == self.employee)
+
+		if action in ("Submit Claim", "Re-submit Claim") and not is_applicant and "System Manager" not in frappe.get_roles(user):
+			frappe.throw(_("Only the applicant can submit or re-submit their CEA Claim."), title=_("Applicant Action Only"))
+
 		if action in ("Verify & Forward to DDO", "Sanction Claim", "Countersign & Sanction", "Return to Individual", "Return with Queries"):
-			applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
-			user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
-			if user == applicant_user or (user_emp and user_emp == self.employee):
+			if is_applicant:
 				frappe.throw(_("You cannot verify or sanction your own CEA Claim."), title=_("Self-Approval Prohibited"))
 
 	def validate_children_limit(self):

@@ -59,6 +59,16 @@ class CCSLeaveApplication(Document):
 					title=_("Self-Approval Prohibited")
 				)
 
+		# 1B. Applicant-Only Re-submission Enforcement
+		if action == "Re-submit Leave":
+			user_roles = frappe.get_roles(user)
+			if "System Manager" not in user_roles:
+				if user != applicant_user and (not user_emp or user_emp != self.employee):
+					frappe.throw(
+						_("Only the applicant can re-submit a returned leave application."),
+						title=_("Applicant Action Only")
+					)
+
 		# 2. Designated Reporting Officer Verification
 		if action in ["Recommend Leave", "Recommend"]:
 			user_roles = frappe.get_roles(user)
