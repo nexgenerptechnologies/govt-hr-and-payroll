@@ -3,7 +3,13 @@
 
 frappe.ui.form.on("Govt Pay Bill", {
 	refresh(frm) {
-		if (frm.doc.docstatus === 0) {
+		const wf_state = frm.doc.workflow_state || "Draft";
+		const is_maker_stage = frm.doc.docstatus === 0 && (frm.is_new() || ["Draft", "Returned to Maker", ""].includes(wf_state));
+		const can_prepare = frappe.user.has_role("Dealing Assistant")
+			|| frappe.user.has_role("System Manager")
+			|| frappe.session.user === "Administrator";
+
+		if (is_maker_stage && can_prepare) {
 			frm.add_custom_button(__("Fetch Active Employees"), function() {
 				frm.trigger("fetch_employees");
 			}).addClass("btn-primary");
@@ -14,6 +20,11 @@ frappe.ui.form.on("Govt Pay Bill", {
 			if (!frm.doc.items || frm.doc.items.length === 0) {
 				frm.set_intro(__("Select the <b>Office / Unit</b>, <b>Month</b>, and <b>Year</b> above, then click the blue <b>'Fetch Active Employees'</b> button to automatically calculate statutory 7th CPC pay and deductions for all employees in this unit."), "blue");
 			}
+		} else if (frm.doc.docstatus === 0 && frappe.session.user !== "Administrator") {
+			// Once submitted for verification, lock preparation fields and disable Save
+			const lock_fields = ["bill_type", "office_unit", "month", "year", "posting_date", "da_rate", "items"];
+			lock_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
+			frm.disable_save();
 		}
 	},
 
