@@ -323,7 +323,6 @@ def setup_workflows():
 				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Controlling Officer"},
 				{"state": "Recommended", "action": "Reject Leave", "next_state": "Rejected", "allowed": "Competent Authority"},
 				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Competent Authority"},
-				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Reporting Officer"},
 				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Govt Employee"},
 				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Employee Master"}
 			]

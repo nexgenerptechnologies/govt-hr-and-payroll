@@ -9,6 +9,7 @@ from frappe.utils import date_diff, getdate, flt, nowdate
 class CCSLeaveApplication(Document):
 	def validate(self):
 		self.set_employee_hierarchy_details()
+		self.sync_application_status()
 		self.check_amendment_lock()
 		self.calculate_total_days()
 		self.validate_gender_admissibility()
@@ -16,6 +17,22 @@ class CCSLeaveApplication(Document):
 		self.validate_leave_balance()
 		self.validate_prefix_suffix()
 		self.set_current_balance()
+
+	def sync_application_status(self):
+		"""Keep Application Status synchronized with Approval Status (workflow_state)."""
+		state = getattr(self, "workflow_state", None)
+		if not state:
+			return
+		mapping = {
+			"Applied": "Applied",
+			"Scrutinized": "Verified by Dealing Clerk",
+			"Recommended": "Recommended by RO",
+			"Sanctioned": "Sanctioned by Competent Authority",
+			"Rejected": "Rejected",
+			"Returned to Employee": "Returned to Employee",
+		}
+		if state in mapping:
+			self.status = mapping[state]
 
 	def before_workflow_action(self, action):
 		"""

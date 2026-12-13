@@ -45,8 +45,9 @@ frappe.ui.form.on("CCS Leave Application", {
 				}, 150);
 
 				// 2. Lock form fields if application is already submitted and not returned
-				const locked_states = ["Applied", "Scrutinized", "Recommended", "Sanctioned"];
-				if (locked_states.includes(frm.doc.status) || frm.doc.docstatus === 1) {
+				const current_state = frm.doc.workflow_state || frm.doc.status;
+				const locked_states = ["Applied", "Scrutinized", "Recommended", "Sanctioned", "Sanctioned by Competent Authority", "Recommended by RO", "Verified by Dealing Clerk", "Rejected"];
+				if (locked_states.includes(current_state) || frm.doc.docstatus === 1) {
 					frm.disable_save();
 					if (frm.fields_dict) {
 						Object.keys(frm.fields_dict).forEach(f => {
@@ -59,6 +60,23 @@ frappe.ui.form.on("CCS Leave Application", {
 						__(`<b>Application Submitted & Locked</b>: This leave application is pending with your Reporting Officer (${ro_label}) / Sanctioning Authority (${sa_label}). You cannot amend or modify dates/details while under official scrutiny.`),
 						"blue"
 					);
+				}
+			} else if (frappe.session.user !== "Administrator") {
+				// Enforce strict stage-based workflow buttons for Reporting Officer vs Sanctioning Authority
+				const wf_state = frm.doc.workflow_state || frm.doc.status;
+				const is_ro = user_emp && frm.doc.reports_to && user_emp === frm.doc.reports_to;
+				const is_sa = user_emp && frm.doc.leave_approver && user_emp === frm.doc.leave_approver;
+
+				if (wf_state === "Recommended" && is_ro && !is_sa) {
+					setTimeout(() => {
+						$(".btn-workflow-action, .actions-btn-group .dropdown-menu li").each(function() {
+							const txt = $(this).text().trim();
+							if (["Sanction Leave", "Reject Leave", "Return to Employee"].includes(txt)) {
+								$(this).remove();
+							}
+						});
+					}, 150);
+					frm.disable_save();
 				}
 			}
 		});
@@ -95,37 +113,47 @@ frappe.ui.form.on("CCS Leave Application", {
 	},
 
 	add_half_day_button(frm) {
-		// Custom Action Button to apply 0.5 Day Leave easily
-		frm.add_custom_button(__("Apply Half Day (0.5d)"), function () {
-			frappe.prompt([
-				{
-					fieldname: "leave_date",
-					fieldtype: "Date",
-					label: __("Half Day Leave Date"),
-					reqd: 1,
-					default: frm.doc.from_date || frappe.datetime.get_today()
-				},
-				{
-					fieldname: "session",
-					fieldtype: "Select",
-					label: __("Session"),
-					options: "First Half (Morning Session)\nSecond Half (Afternoon Session)",
-					default: "First Half (Morning Session)",
-					reqd: 1
-				}
-			], function (vals) {
-				frm.set_value("half_day", 1);
-				frm.set_value("half_day_date", vals.leave_date);
-				frm.set_value("half_day_session", vals.session.includes("First") ? "First Half" : "Second Half");
-				frm.set_value("from_date", vals.leave_date);
-				frm.set_value("to_date", vals.leave_date);
-				frm.set_value("total_days", 0.5);
-				frappe.show_alert({
-					message: __("Half Day Leave applied: 0.5 Day on {0} ({1})").format(vals.leave_date, vals.session),
-					indicator: "green"
-				}, 6);
-			}, __("Apply Half Day Leave (0.5 Day)"), __("Set 0.5 Day"));
-		}, __("Actions"));
+		// Only allow Half Day helper on new drafts or when returned to the applicant for correction
+		if (frm.doc.docstatus !== 0) return;
+		const wf_state = frm.doc.workflow_state || frm.doc.status || "";
+		if (!frm.is_new() && wf_state !== "Returned to Employee") return;
+
+		frappe.db.get_value("Govt Employee", { "user_id": frappe.session.user }, "name", function(r) {
+			const user_emp = r ? r.name : null;
+			const is_applicant = frm.is_new() || (frm.doc.owner === frappe.session.user) || (user_emp && user_emp === frm.doc.employee);
+			if (!is_applicant && frappe.session.user !== "Administrator") return;
+
+			frm.add_custom_button(__("Apply Half Day (0.5d)"), function () {
+				frappe.prompt([
+					{
+						fieldname: "leave_date",
+						fieldtype: "Date",
+						label: __("Half Day Leave Date"),
+						reqd: 1,
+						default: frm.doc.from_date || frappe.datetime.get_today()
+					},
+					{
+						fieldname: "session",
+						fieldtype: "Select",
+						label: __("Session"),
+						options: "First Half (Morning Session)\nSecond Half (Afternoon Session)",
+						default: "First Half (Morning Session)",
+						reqd: 1
+					}
+				], function (vals) {
+					frm.set_value("half_day", 1);
+					frm.set_value("half_day_date", vals.leave_date);
+					frm.set_value("half_day_session", vals.session.includes("First") ? "First Half" : "Second Half");
+					frm.set_value("from_date", vals.leave_date);
+					frm.set_value("to_date", vals.leave_date);
+					frm.set_value("total_days", 0.5);
+					frappe.show_alert({
+						message: __("Half Day Leave applied: 0.5 Day on {0} ({1})").format(vals.leave_date, vals.session),
+						indicator: "green"
+					}, 6);
+				}, __("Apply Half Day Leave (0.5 Day)"), __("Set 0.5 Day"));
+			}, __("Actions"));
+		});
 	},
 
 	employee(frm) {
