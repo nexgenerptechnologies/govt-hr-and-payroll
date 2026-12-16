@@ -4,7 +4,7 @@
 import calendar
 import frappe
 from frappe.model.document import Document
-from frappe.utils import add_years, getdate, flt
+from frappe.utils import add_years, getdate, flt, cint
 
 class GovtEmployee(Document):
 	def validate(self):
@@ -170,3 +170,37 @@ class GovtEmployee(Document):
 			+ flt(self.cea_received_taxable)
 			+ flt(self.other_taxable_earnings)
 		)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_employees_by_role(doctype, txt, searchfield, start, page_len, filters):
+	"""Return active Govt Employees whose linked User holds any of the given Frappe roles, excluding self."""
+	filters = filters or {}
+	roles = filters.get("roles") or []
+	exclude_emp = filters.get("exclude_employee") or ""
+
+	if not roles:
+		return []
+
+	return frappe.db.sql(
+		"""
+		SELECT DISTINCT ge.name, ge.employee_name, ge.designation
+		FROM `tabGovt Employee` ge
+		INNER JOIN `tabHas Role` hr
+			ON hr.parent = ge.user_id AND hr.parenttype = 'User'
+		WHERE ge.status = 'Active'
+		  AND ge.name != %(exclude_emp)s
+		  AND hr.role IN %(roles)s
+		  AND (ge.name LIKE %(txt)s OR ge.employee_name LIKE %(txt)s OR ge.designation LIKE %(txt)s)
+		ORDER BY ge.employee_name ASC
+		LIMIT %(page_len)s OFFSET %(start)s
+		""",
+		{
+			"exclude_emp": exclude_emp,
+			"roles": tuple(roles),
+			"txt": f"%{txt}%",
+			"page_len": cint(page_len) or 20,
+			"start": cint(start) or 0,
+		},
+	)

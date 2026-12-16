@@ -4,6 +4,7 @@
 frappe.ui.form.on("Govt Employee", {
 	refresh(frm) {
 		frm.trigger("show_officer_names");
+		frm.trigger("setup_hierarchy_queries");
 		if (!frm.is_new()) {
 			frm.add_custom_button(__("Create / View Monthly Pay Bill"), function() {
 				frappe.set_route("List", "Govt Pay Bill");
@@ -17,6 +18,30 @@ frappe.ui.form.on("Govt Employee", {
 
 	leave_approver(frm) {
 		frm.trigger("show_officer_names");
+	},
+
+	setup_hierarchy_queries(frm) {
+		const role_filters = {
+			reports_to: ["Reporting Officer", "Section Officer", "Controlling Officer", "Competent Authority", "Govt HR Admin", "System Manager"],
+			leave_dealing_hand: ["Dealing Hand - Leave Management", "Dealing Assistant", "Govt HR Admin"],
+			leave_admin: ["Govt HR Admin", "System Manager"],
+			claims_dealing_hand: ["Dealing Hand - Claims & Reimbursement", "Dealing Assistant", "Govt HR Admin"],
+			claims_approver: ["Drawing and Disbursing Officer", "Govt HR Admin", "System Manager"],
+			tour_dealing_hand: ["Dealing Hand - Tour TA DA", "Dealing Assistant", "Govt HR Admin"],
+			tour_controlling_officer: ["Controlling Officer", "Competent Authority", "Govt HR Admin"],
+			tour_sanctioning_authority: ["Drawing and Disbursing Officer", "Govt HR Admin", "System Manager"]
+		};
+		Object.keys(role_filters).forEach((fieldname) => {
+			if (frm.fields_dict[fieldname]) {
+				frm.set_query(fieldname, () => ({
+					query: "govt_hr_payroll.govt_masters.doctype.govt_employee.govt_employee.get_employees_by_role",
+					filters: {
+						roles: role_filters[fieldname],
+						exclude_employee: frm.doc.name || ""
+					}
+				}));
+			}
+		});
 	},
 
 	show_officer_names(frm) {
