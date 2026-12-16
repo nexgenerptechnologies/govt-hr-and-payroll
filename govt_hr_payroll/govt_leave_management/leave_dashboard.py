@@ -362,7 +362,7 @@ def get_pending_approvals_dashboard():
 			fields=[
 				"name", "employee", "employee_name", "designation", "leave_type",
 				"from_date", "to_date", "total_days", "reason_for_leave",
-				"workflow_state", "status", "reports_to", "leave_approver", "owner"
+				"workflow_state", "status", "reports_to", "dealing_hand", "leave_admin", "leave_approver", "owner"
 			],
 			order_by="modified desc",
 			ignore_permissions=True
@@ -378,9 +378,17 @@ def get_pending_approvals_dashboard():
 				if state in ("Applied", "Scrutinized"):
 					pending_with_name = frappe.db.get_value("Govt Employee", row.reports_to, "employee_name") if row.reports_to else "Reporting Officer"
 				elif state in ("Recommended", "Recommended by RO"):
-					pending_with_name = "Dealing Hand (Leave Management)"
+					pending_with_name = (
+						frappe.db.get_value("Govt Employee", row.dealing_hand, "employee_name")
+						if getattr(row, "dealing_hand", None)
+						else "Dealing Hand (Leave Management)"
+					)
 				elif state == "Verified by Dealing Hand":
-					pending_with_name = "Admin"
+					pending_with_name = (
+						frappe.db.get_value("Govt Employee", row.leave_admin, "employee_name")
+						if getattr(row, "leave_admin", None)
+						else "Admin"
+					)
 				elif state == "Returned to Employee":
 					pending_with_name = "Returned to You (Edit & Re-submit)"
 				else:
@@ -405,11 +413,13 @@ def get_pending_approvals_dashboard():
 					needs_my_action = True
 					action_needed = "Pending RO Recommendation"
 			elif state in ("Recommended", "Recommended by RO"):
-				if is_admin or is_leave_dh:
+				dh_assigned = getattr(row, "dealing_hand", None)
+				if is_admin or (emp_id and dh_assigned == emp_id) or (not dh_assigned and is_leave_dh):
 					needs_my_action = True
 					action_needed = "Pending Dealing Hand Verification"
 			elif state == "Verified by Dealing Hand":
-				if is_admin or is_govt_admin:
+				adm_assigned = getattr(row, "leave_admin", None)
+				if is_admin or (emp_id and adm_assigned == emp_id) or (not adm_assigned and is_govt_admin):
 					needs_my_action = True
 					action_needed = "Pending Admin Approval"
 

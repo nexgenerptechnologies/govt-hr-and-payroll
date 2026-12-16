@@ -142,7 +142,11 @@ frappe.ui.form.on("CCS Leave Application", {
 		frm.trigger("show_approver_details");
 	},
 
-	leave_approver(frm) {
+	dealing_hand(frm) {
+		frm.trigger("show_approver_details");
+	},
+
+	leave_admin(frm) {
 		frm.trigger("show_approver_details");
 	},
 
@@ -157,26 +161,38 @@ frappe.ui.form.on("CCS Leave Application", {
 			frm.set_df_property("reports_to", "description", __("Immediate superior recommending leave"));
 		}
 
-		if (frm.doc.leave_approver) {
-			frappe.db.get_value("Govt Employee", frm.doc.leave_approver, ["employee_name", "designation"], function(r) {
+		if (frm.doc.dealing_hand) {
+			frappe.db.get_value("Govt Employee", frm.doc.dealing_hand, ["employee_name", "designation"], function(r) {
 				if (r && r.employee_name) {
-					frm.set_df_property("leave_approver", "description", `<b>Sanctioning Authority:</b> ${r.employee_name} (${r.designation || 'Staff'})`);
+					frm.set_df_property("dealing_hand", "description", `<b>Dealing Hand:</b> ${r.employee_name} (${r.designation || 'Staff'})`);
 				}
 			});
 		} else {
-			frm.set_df_property("leave_approver", "description", __("Competent authority approving leave"));
+			frm.set_df_property("dealing_hand", "description", __("Leave Management Dealing Hand"));
+		}
+
+		if (frm.doc.leave_admin) {
+			frappe.db.get_value("Govt Employee", frm.doc.leave_admin, ["employee_name", "designation"], function(r) {
+				if (r && r.employee_name) {
+					frm.set_df_property("leave_admin", "description", `<b>Leave Admin:</b> ${r.employee_name} (${r.designation || 'Admin'})`);
+				}
+			});
+		} else {
+			frm.set_df_property("leave_admin", "description", __("Common Office Admin (Approving Authority)"));
 		}
 	},
 
 	employee(frm) {
 		if (frm.doc.employee) {
-			frappe.db.get_value("Govt Employee", frm.doc.employee, ["gender", "employee_name", "designation", "office_unit", "reports_to", "leave_approver"], function (r) {
+			frappe.db.get_value("Govt Employee", frm.doc.employee, ["gender", "employee_name", "designation", "office_unit", "reports_to", "leave_dealing_hand", "leave_admin", "leave_approver"], function (r) {
 				if (r) {
 					frm.doc.__emp_gender = r.gender;
 					if (r.employee_name) frm.set_value("employee_name", r.employee_name);
 					if (r.designation) frm.set_value("designation", r.designation);
 					if (r.office_unit) frm.set_value("office_unit", r.office_unit);
 					if (r.reports_to) frm.set_value("reports_to", r.reports_to);
+					if (r.leave_dealing_hand) frm.set_value("dealing_hand", r.leave_dealing_hand);
+					if (r.leave_admin) frm.set_value("leave_admin", r.leave_admin);
 					if (r.leave_approver) frm.set_value("leave_approver", r.leave_approver);
 					frm.trigger("show_approver_details");
 					if (frm.doc.leave_type) {

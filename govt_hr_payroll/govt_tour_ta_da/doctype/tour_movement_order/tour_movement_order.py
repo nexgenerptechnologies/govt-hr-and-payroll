@@ -44,13 +44,14 @@ class TourMovementOrder(Document):
 		if not self.employee:
 			return
 		emp_data = frappe.db.get_value(
-			"Govt Employee", self.employee, ["reports_to", "leave_approver"], as_dict=True
+			"Govt Employee", self.employee, ["reports_to", "tour_controlling_officer", "leave_approver"], as_dict=True
 		)
 		if emp_data:
 			if not self.reports_to and emp_data.reports_to:
 				self.reports_to = emp_data.reports_to
-			if not self.leave_approver and emp_data.leave_approver:
-				self.leave_approver = emp_data.leave_approver
+			co = emp_data.tour_controlling_officer or emp_data.leave_approver
+			if not self.leave_approver and co:
+				self.leave_approver = co
 
 	def sync_status(self):
 		"""Keep Status synchronized with workflow_state."""

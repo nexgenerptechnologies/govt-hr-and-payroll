@@ -7,9 +7,26 @@ from frappe.utils import flt, cint
 
 class TADAFinalClaim(Document):
 	def validate(self):
+		self.sync_approvers()
 		self.validate_unique_movement_order()
 		self.calculate_tada_bill()
 		self.sync_claim_status()
+
+	def sync_approvers(self):
+		if self.employee:
+			emp_data = frappe.db.get_value(
+				"Govt Employee",
+				self.employee,
+				["tour_dealing_hand", "tour_controlling_officer", "tour_sanctioning_authority"],
+				as_dict=True,
+			)
+			if emp_data:
+				if not getattr(self, "dealing_hand", None) and emp_data.tour_dealing_hand:
+					self.dealing_hand = emp_data.tour_dealing_hand
+				if not getattr(self, "controlling_officer", None) and emp_data.tour_controlling_officer:
+					self.controlling_officer = emp_data.tour_controlling_officer
+				if not getattr(self, "sanctioning_authority", None) and emp_data.tour_sanctioning_authority:
+					self.sanctioning_authority = emp_data.tour_sanctioning_authority
 
 	def validate_unique_movement_order(self):
 		"""Ensure a Tour Movement Order cannot be claimed in multiple TADA Final Claims."""

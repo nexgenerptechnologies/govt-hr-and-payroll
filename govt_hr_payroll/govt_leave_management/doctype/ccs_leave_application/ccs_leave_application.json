@@ -12,6 +12,8 @@
   "designation",
   "office_unit",
   "reports_to",
+  "dealing_hand",
+  "leave_admin",
   "leave_approver",
   "status",
   "column_break_leave_info",
@@ -111,6 +113,24 @@
    "options": "Govt Employee",
    "read_only": 1,
    "description": "Competent authority approving leave"
+  },
+  {
+   "fetch_from": "employee.leave_dealing_hand",
+   "fieldname": "dealing_hand",
+   "fieldtype": "Link",
+   "label": "Leave Dealing Hand",
+   "options": "Govt Employee",
+   "read_only": 1,
+   "description": "Dealing Hand checking leave & forwarding to Admin"
+  },
+  {
+   "fetch_from": "employee.leave_admin",
+   "fieldname": "leave_admin",
+   "fieldtype": "Link",
+   "label": "Leave Admin (Approving Authority)",
+   "options": "Govt Employee",
+   "read_only": 1,
+   "description": "Leave blank if common office Admin approves"
   },
   {
    "default": "Applied",

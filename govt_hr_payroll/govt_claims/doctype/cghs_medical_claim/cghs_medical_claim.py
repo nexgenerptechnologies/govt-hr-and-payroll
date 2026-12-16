@@ -9,8 +9,18 @@ from frappe.utils import flt
 
 class CGHSMedicalClaim(Document):
 	def validate(self):
+		self.sync_approvers()
 		self.calculate_claim()
 		self.sync_claim_status()
+
+	def sync_approvers(self):
+		if self.employee:
+			emp_data = frappe.db.get_value("Govt Employee", self.employee, ["claims_dealing_hand", "claims_approver"], as_dict=True)
+			if emp_data:
+				if not getattr(self, "dealing_hand", None) and emp_data.claims_dealing_hand:
+					self.dealing_hand = emp_data.claims_dealing_hand
+				if not getattr(self, "sanctioning_authority", None) and emp_data.claims_approver:
+					self.sanctioning_authority = emp_data.claims_approver
 
 	def calculate_claim(self):
 		"""Calculate total and net CGHS medical claim amounts."""

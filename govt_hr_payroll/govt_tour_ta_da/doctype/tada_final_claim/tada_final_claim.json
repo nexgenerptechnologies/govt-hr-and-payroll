@@ -12,6 +12,9 @@
   "designation",
   "office_unit",
   "pay_matrix_level",
+  "dealing_hand",
+  "controlling_officer",
+  "sanctioning_authority",
   "pran_gpf_no",
   "column_break_tour_header",
   "movement_order",
@@ -279,6 +282,30 @@
    "no_copy": 1,
    "options": "TADA Final Claim",
    "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "dealing_hand",
+   "fieldtype": "Link",
+   "label": "Tour TA/DA Dealing Hand",
+   "options": "Govt Employee",
+   "fetch_from": "employee.tour_dealing_hand",
+   "read_only": 1
+  },
+  {
+   "fieldname": "controlling_officer",
+   "fieldtype": "Link",
+   "label": "Tour Controlling Officer (CO)",
+   "options": "Govt Employee",
+   "fetch_from": "employee.tour_controlling_officer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sanctioning_authority",
+   "fieldtype": "Link",
+   "label": "Tour Sanctioning Authority (DDO)",
+   "options": "Govt Employee",
+   "fetch_from": "employee.tour_sanctioning_authority",
    "read_only": 1
   }
  ],

@@ -28,6 +28,15 @@
   "dni",
   "pan",
   "hometown",
+  "approval_hierarchy_section",
+  "leave_dealing_hand",
+  "leave_admin",
+  "claims_dealing_hand",
+  "claims_approver",
+  "column_break_hierarchy",
+  "tour_dealing_hand",
+  "tour_controlling_officer",
+  "tour_sanctioning_authority",
   "reemployed_section",
   "is_reemployed",
   "reemployed_pension_deduction",
@@ -185,9 +194,10 @@
   {
    "fieldname": "leave_approver",
    "fieldtype": "Link",
+   "hidden": 1,
    "label": "Leave Sanctioning Authority",
    "options": "Govt Employee",
-   "description": "Competent Authority who sanctions / approves leave"
+   "description": "Legacy approving authority field"
   },
   {
    "fieldname": "dob",
@@ -229,6 +239,64 @@
    "fieldtype": "Data",
    "label": "Hometown",
    "description": "Declared Hometown for LTC and Service Book"
+  },
+  {
+   "fieldname": "approval_hierarchy_section",
+   "fieldtype": "Section Break",
+   "label": "Approval & Routing Hierarchy (Per Module)"
+  },
+  {
+   "description": "Dealing Hand who verifies Leave & forwards to Admin (optional: blank = any Leave Dealing Hand)",
+   "fieldname": "leave_dealing_hand",
+   "fieldtype": "Link",
+   "label": "Leave Dealing Hand",
+   "options": "Govt Employee"
+  },
+  {
+   "description": "Admin who sanctions/rejects Leave (optional: leave blank if common office Admin approves)",
+   "fieldname": "leave_admin",
+   "fieldtype": "Link",
+   "label": "Leave Admin (Approving Authority)",
+   "options": "Govt Employee"
+  },
+  {
+   "description": "Dealing Hand who scrutinizes CEA & CGHS Medical Claims",
+   "fieldname": "claims_dealing_hand",
+   "fieldtype": "Link",
+   "label": "Claims Dealing Hand (CEA / CGHS)",
+   "options": "Govt Employee"
+  },
+  {
+   "description": "DDO / Authority who sanctions CEA & CGHS Medical Claims",
+   "fieldname": "claims_approver",
+   "fieldtype": "Link",
+   "label": "Claims Sanctioning Authority (DDO)",
+   "options": "Govt Employee"
+  },
+  {
+   "fieldname": "column_break_hierarchy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Dealing Hand who audits TA/DA Final Claims",
+   "fieldname": "tour_dealing_hand",
+   "fieldtype": "Link",
+   "label": "Tour TA/DA Dealing Hand",
+   "options": "Govt Employee"
+  },
+  {
+   "description": "Controlling Officer who approves Tour Movement Order & countersigns TA/DA",
+   "fieldname": "tour_controlling_officer",
+   "fieldtype": "Link",
+   "label": "Tour Controlling Officer (CO)",
+   "options": "Govt Employee"
+  },
+  {
+   "description": "DDO who sanctions TA/DA Final Claim",
+   "fieldname": "tour_sanctioning_authority",
+   "fieldtype": "Link",
+   "label": "Tour Sanctioning Authority (DDO)",
+   "options": "Govt Employee"
   },
   {
    "collapsible": 1,
