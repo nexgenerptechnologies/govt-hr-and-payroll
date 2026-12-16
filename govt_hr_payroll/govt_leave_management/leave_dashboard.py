@@ -334,14 +334,19 @@ def get_pending_approvals_dashboard():
 	applications and who they are pending with.
 	"""
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context()
-	can_approve_anything = bool(has_full_access or is_approver)
 	is_admin = (user == "Administrator") or ("System Manager" in roles)
+	is_govt_admin = "Govt HR Admin" in roles
 	is_ddo = "Drawing and Disbursing Officer" in roles
 	is_so = "Section Officer" in roles
 	is_da = "Dealing Assistant" in roles
+	is_leave_dh = ("Dealing Hand - Leave Management" in roles) or is_da
+	is_claims_dh = ("Dealing Hand - Claims & Reimbursement" in roles) or is_da
+	is_tour_dh = ("Dealing Hand - Tour TA DA" in roles) or is_da
+	is_payroll_dh = ("Dealing Hand - Payroll" in roles) or is_da
 	is_ro = "Reporting Officer" in roles
 	is_ca = "Competent Authority" in roles
 	is_co = "Controlling Officer" in roles
+	can_approve_anything = bool(has_full_access or is_approver or is_leave_dh or is_claims_dh or is_tour_dh or is_payroll_dh)
 
 	pending_approvals = []
 	my_applications = []
@@ -370,8 +375,16 @@ def get_pending_approvals_dashboard():
 
 			# Track user's own pending applications
 			if is_own:
-				pending_with = row.reports_to if state in ("Applied", "Scrutinized") else row.leave_approver
-				pending_with_name = frappe.db.get_value("Govt Employee", pending_with, "employee_name") if pending_with else "Approving Authority"
+				if state in ("Applied", "Scrutinized"):
+					pending_with_name = frappe.db.get_value("Govt Employee", row.reports_to, "employee_name") if row.reports_to else "Reporting Officer"
+				elif state in ("Recommended", "Recommended by RO"):
+					pending_with_name = "Dealing Hand (Leave Management)"
+				elif state == "Verified by Dealing Hand":
+					pending_with_name = "Admin"
+				elif state == "Returned to Employee":
+					pending_with_name = "Returned to You (Edit & Re-submit)"
+				else:
+					pending_with_name = "Approving Authority"
 				my_applications.append({
 					"doctype": "CCS Leave Application",
 					"route": f"/desk/ccs-leave-application/{row.name}",
@@ -380,7 +393,7 @@ def get_pending_approvals_dashboard():
 					"summary": f"{row.leave_type} ({row.total_days or 1}d: {row.from_date} to {row.to_date})",
 					"reason": row.reason_for_leave or "—",
 					"stage": state,
-					"pending_with": f"{pending_with_name or pending_with or 'RO/SA'}"
+					"pending_with": pending_with_name
 				})
 				continue  # Zero self-approval: never show own application in pending_approvals
 
@@ -392,9 +405,13 @@ def get_pending_approvals_dashboard():
 					needs_my_action = True
 					action_needed = "Pending RO Recommendation"
 			elif state in ("Recommended", "Recommended by RO"):
-				if is_admin or ((is_ca or is_co) and emp_id and row.leave_approver == emp_id):
+				if is_admin or is_leave_dh:
 					needs_my_action = True
-					action_needed = "Pending Sanction"
+					action_needed = "Pending Dealing Hand Verification"
+			elif state == "Verified by Dealing Hand":
+				if is_admin or is_govt_admin:
+					needs_my_action = True
+					action_needed = "Pending Admin Approval"
 
 			if needs_my_action:
 				pending_approvals.append({
@@ -454,7 +471,7 @@ def get_pending_approvals_dashboard():
 
 				needs_my_action = False
 				action_needed = ""
-				if state == "Under Verification" and (is_admin or is_da):
+				if state == "Under Verification" and (is_admin or is_claims_dh):
 					needs_my_action = True
 					action_needed = "Pending Office Scrutiny"
 				elif state == "Scrutinized by Office" and (is_admin or is_ddo):
@@ -594,7 +611,7 @@ def get_pending_approvals_dashboard():
 
 				needs_my_action = False
 				action_needed = ""
-				if state == "Under Verification" and (is_admin or is_da):
+				if state == "Under Verification" and (is_admin or is_tour_dh):
 					needs_my_action = True
 					action_needed = "Pending DA Audit"
 				elif state == "Scrutinized by Office" and (is_admin or is_co):
@@ -660,7 +677,7 @@ def get_pending_approvals_dashboard():
 
 				needs_my_action = False
 				action_needed = ""
-				if state == "Under Verification" and (is_admin or is_da):
+				if state == "Under Verification" and (is_admin or is_claims_dh):
 					needs_my_action = True
 					action_needed = "Pending CGHS Scrutiny"
 				elif state == "Scrutinized by Office" and (is_admin or is_ddo):
@@ -689,7 +706,7 @@ def get_pending_approvals_dashboard():
 	# 4. Govt Pay Bills Pending Verification / Sanction
 	# -------------------------------------------------------------
 	try:
-		if (is_admin or is_so or is_ddo or is_da) and frappe.db.exists("DocType", "Govt Pay Bill"):
+		if (is_admin or is_so or is_ddo or is_payroll_dh) and frappe.db.exists("DocType", "Govt Pay Bill"):
 			pb_rows = frappe.get_all(
 				"Govt Pay Bill",
 				filters={"docstatus": 0},
@@ -703,7 +720,7 @@ def get_pending_approvals_dashboard():
 					continue
 				needs_my_action = False
 				action_needed = ""
-				if state in ("Draft", "Returned to Maker") and (is_admin or is_da):
+				if state in ("Draft", "Returned to Maker") and (is_admin or is_payroll_dh):
 					needs_my_action = True
 					action_needed = "Pending Submission"
 				elif state == "Under Verification" and (is_admin or is_so):

@@ -81,6 +81,9 @@ def setup_page_workspace_permissions():
 	# 2. Grant Read access to standard Frappe 'Page' and 'Workspace' for all Desk roles
 	roles = [
 		"System Manager", "Desk User", "Govt HR Admin", "Dealing Assistant",
+		"Dealing Hand - Leave Management", "Dealing Hand - Payroll",
+		"Dealing Hand - Income Tax", "Dealing Hand - Claims & Reimbursement",
+		"Dealing Hand - Tour TA DA",
 		"Section Officer", "Reporting Officer", "Competent Authority",
 		"Controlling Officer", "Drawing and Disbursing Officer", "Govt Employee",
 		"Employee Master", "Employee"
@@ -175,6 +178,11 @@ def setup_roles():
 		{"role_name": "Govt Employee", "desk_access": 1},
 		{"role_name": "Employee Master", "desk_access": 1},
 		{"role_name": "Dealing Assistant", "desk_access": 1},
+		{"role_name": "Dealing Hand - Leave Management", "desk_access": 1},
+		{"role_name": "Dealing Hand - Payroll", "desk_access": 1},
+		{"role_name": "Dealing Hand - Income Tax", "desk_access": 1},
+		{"role_name": "Dealing Hand - Claims & Reimbursement", "desk_access": 1},
+		{"role_name": "Dealing Hand - Tour TA DA", "desk_access": 1},
 		{"role_name": "Section Officer", "desk_access": 1},
 		{"role_name": "Reporting Officer", "desk_access": 1},
 		{"role_name": "Competent Authority", "desk_access": 1},
@@ -215,7 +223,8 @@ def setup_workflow_states():
 		{"workflow_state_name": "Recommended by SO", "style": "Info"},
 		{"workflow_state_name": "Sanctioned for Payment", "style": "Success"},
 		{"workflow_state_name": "Returned for Rectification", "style": "Danger"},
-		{"workflow_state_name": "Approved", "style": "Success"}
+		{"workflow_state_name": "Approved", "style": "Success"},
+		{"workflow_state_name": "Verified by Dealing Hand", "style": "Info"}
 	]
 	for s in states:
 		try:
@@ -263,7 +272,8 @@ def setup_workflow_actions():
 		"Recommend Tour",
 		"Approve Tour",
 		"Reject Tour",
-		"Re-submit Tour Order"
+		"Re-submit Tour Order",
+		"Verify & Forward to Admin"
 	]
 	for a in actions:
 		try:
@@ -306,18 +316,25 @@ def setup_workflows():
 			"is_active": 1,
 			"states": [
 				{"state": "Applied", "doc_status": "0", "allow_edit": "Reporting Officer"},
-				{"state": "Recommended", "doc_status": "0", "allow_edit": "Competent Authority"},
-				{"state": "Sanctioned", "doc_status": "1", "allow_edit": "Competent Authority"},
-				{"state": "Rejected", "doc_status": "0", "allow_edit": "Competent Authority"},
+				{"state": "Recommended", "doc_status": "0", "allow_edit": "Dealing Hand - Leave Management"},
+				{"state": "Verified by Dealing Hand", "doc_status": "0", "allow_edit": "Govt HR Admin"},
+				{"state": "Sanctioned", "doc_status": "1", "allow_edit": "Govt HR Admin"},
+				{"state": "Rejected", "doc_status": "0", "allow_edit": "Govt HR Admin"},
 				{"state": "Returned to Employee", "doc_status": "0", "allow_edit": "Govt Employee"}
 			],
 			"transitions": [
 				{"state": "Applied", "action": "Recommend Leave", "next_state": "Recommended", "allowed": "Reporting Officer"},
 				{"state": "Applied", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Reporting Officer"},
-				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Competent Authority"},
-				{"state": "Recommended", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Controlling Officer"},
-				{"state": "Recommended", "action": "Reject Leave", "next_state": "Rejected", "allowed": "Competent Authority"},
-				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Competent Authority"},
+				{"state": "Recommended", "action": "Verify & Forward to Admin", "next_state": "Verified by Dealing Hand", "allowed": "Dealing Hand - Leave Management"},
+				{"state": "Recommended", "action": "Verify & Forward to Admin", "next_state": "Verified by Dealing Hand", "allowed": "Dealing Assistant"},
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Dealing Hand - Leave Management"},
+				{"state": "Recommended", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Dealing Assistant"},
+				{"state": "Verified by Dealing Hand", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "Govt HR Admin"},
+				{"state": "Verified by Dealing Hand", "action": "Sanction Leave", "next_state": "Sanctioned", "allowed": "System Manager"},
+				{"state": "Verified by Dealing Hand", "action": "Reject Leave", "next_state": "Rejected", "allowed": "Govt HR Admin"},
+				{"state": "Verified by Dealing Hand", "action": "Reject Leave", "next_state": "Rejected", "allowed": "System Manager"},
+				{"state": "Verified by Dealing Hand", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "Govt HR Admin"},
+				{"state": "Verified by Dealing Hand", "action": "Return to Employee", "next_state": "Returned to Employee", "allowed": "System Manager"},
 				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Govt Employee"},
 				{"state": "Returned to Employee", "action": "Re-submit Leave", "next_state": "Applied", "allowed": "Employee Master"}
 			]

@@ -14,6 +14,101 @@ class GovtEmployee(Document):
 		self.set_cgegis_deduction()
 		self.calculate_annual_tax_gross()
 
+	def on_update(self):
+		self.sync_portal_role_and_user()
+
+	def sync_portal_role_and_user(self):
+		"""Auto-create User (if login_email given) and sync Frappe roles & module isolation from portal_role."""
+		if not getattr(self, "portal_role", None):
+			return
+		sess_roles = set(frappe.get_roles(frappe.session.user))
+		if frappe.session.user != "Administrator" and not (sess_roles & {"System Manager", "Govt HR Admin"}):
+			return
+		if not self.has_value_changed("portal_role") and not self.has_value_changed("login_email") and not self.has_value_changed("user_id"):
+			return
+
+		target_user = self.user_id
+		if not target_user and getattr(self, "login_email", None):
+			email = self.login_email.strip().lower()
+			if frappe.db.exists("User", email):
+				target_user = email
+			else:
+				u = frappe.new_doc("User")
+				u.email = email
+				u.first_name = self.first_name or self.employee_id
+				u.last_name = self.last_name or ""
+				u.user_type = "System User"
+				u.send_welcome_email = 0
+				u.enabled = 1
+				u.flags.ignore_permissions = True
+				u.insert()
+				target_user = u.name
+			self.db_set("user_id", target_user, update_modified=False)
+
+		if not target_user or not frappe.db.exists("User", target_user):
+			return
+
+		role_map = {
+			"Employee": ["Govt Employee", "Employee Master", "Desk User"],
+			"Reporting Officer": ["Govt Employee", "Employee Master", "Desk User", "Reporting Officer"],
+			"Dealing Hand - Leave Management": ["Govt Employee", "Employee Master", "Desk User", "Dealing Hand - Leave Management"],
+			"Dealing Hand - Payroll": ["Govt Employee", "Employee Master", "Desk User", "Dealing Hand - Payroll"],
+			"Dealing Hand - Income Tax": ["Govt Employee", "Employee Master", "Desk User", "Dealing Hand - Income Tax"],
+			"Dealing Hand - Claims & Reimbursement": ["Govt Employee", "Employee Master", "Desk User", "Dealing Hand - Claims & Reimbursement"],
+			"Dealing Hand - Tour TA DA": ["Govt Employee", "Employee Master", "Desk User", "Dealing Hand - Tour TA DA"],
+			"Admin": ["Govt Employee", "Employee Master", "Desk User", "Govt HR Admin"],
+		}
+		managed_roles = {
+			"Reporting Officer",
+			"Dealing Hand - Leave Management",
+			"Dealing Hand - Payroll",
+			"Dealing Hand - Income Tax",
+			"Dealing Hand - Claims & Reimbursement",
+			"Dealing Hand - Tour TA DA",
+			"Govt HR Admin",
+			"Dealing Assistant",
+			"Competent Authority",
+			"Controlling Officer",
+			"Section Officer",
+		}
+		desired = set(role_map.get(self.portal_role, ["Govt Employee", "Employee Master", "Desk User"]))
+
+		user_doc = frappe.get_doc("User", target_user)
+		existing_roles = {r.role for r in user_doc.get("roles", [])}
+		keep_roles = (existing_roles - managed_roles) | desired
+		user_doc.set("roles", [])
+		for r in sorted(keep_roles):
+			if frappe.db.exists("Role", r):
+				user_doc.append("roles", {"role": r})
+
+		# Module isolation for module-specific Dealing Hands
+		dh_module_map = {
+			"Dealing Hand - Leave Management": "Govt Leave Management",
+			"Dealing Hand - Payroll": "Govt Payroll",
+			"Dealing Hand - Income Tax": "Govt Income Tax",
+			"Dealing Hand - Claims & Reimbursement": "Govt Claims",
+			"Dealing Hand - Tour TA DA": "Govt Tour TA DA",
+		}
+		all_govt_modules = {
+			"Govt Leave Management",
+			"Govt Payroll",
+			"Govt Income Tax",
+			"Govt Claims",
+			"Govt Tour TA DA",
+		}
+		if self.portal_role in dh_module_map:
+			allowed_mod = dh_module_map[self.portal_role]
+			other_govt = sorted(all_govt_modules - {allowed_mod})
+			cur_blocked = {b.module for b in user_doc.get("block_modules", [])}
+			for m in other_govt:
+				if m not in cur_blocked:
+					user_doc.append("block_modules", {"module": m})
+		elif self.portal_role == "Admin":
+			user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module not in all_govt_modules])
+
+		user_doc.flags.ignore_permissions = True
+		user_doc.save()
+
 	def set_full_name(self):
 		parts = [self.first_name, self.last_name]
 		self.employee_name = " ".join([p.strip() for p in parts if p])

@@ -8,6 +8,8 @@
   "basic_info_section",
   "employee_id",
   "user_id",
+  "login_email",
+  "portal_role",
   "first_name",
   "last_name",
   "employee_name",
@@ -96,6 +98,22 @@
    "fieldtype": "Link",
    "label": "User ID (Login Account)",
    "options": "User"
+  },
+  {
+   "description": "Optional: if User ID is blank, entering an email auto-creates a Desk User login on Save",
+   "fieldname": "login_email",
+   "fieldtype": "Data",
+   "label": "Login Email (Auto-Create User)",
+   "options": "Email"
+  },
+  {
+   "default": "Employee",
+   "description": "Assigns portal role & module access automatically on Save",
+   "fieldname": "portal_role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Portal Role / Responsibility",
+   "options": "Employee\nReporting Officer\nDealing Hand - Leave Management\nDealing Hand - Payroll\nDealing Hand - Income Tax\nDealing Hand - Claims & Reimbursement\nDealing Hand - Tour TA DA\nAdmin"
   },
   {
    "fieldname": "first_name",

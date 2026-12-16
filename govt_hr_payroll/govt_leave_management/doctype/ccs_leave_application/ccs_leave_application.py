@@ -27,6 +27,7 @@ class CCSLeaveApplication(Document):
 			"Applied": "Applied",
 			"Scrutinized": "Verified by Dealing Clerk",
 			"Recommended": "Recommended by RO",
+			"Verified by Dealing Hand": "Verified by Dealing Hand",
 			"Sanctioned": "Sanctioned by Competent Authority",
 			"Rejected": "Rejected",
 			"Returned to Employee": "Returned to Employee",
@@ -50,12 +51,10 @@ class CCSLeaveApplication(Document):
 		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
 
 		# 1. Zero Self-Approval Enforcement
-		if action in ["Recommend Leave", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave"]:
+		if action in ["Recommend Leave", "Verify & Forward to Admin", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave"]:
 			if user == applicant_user or (user_emp and user_emp == self.employee):
 				frappe.throw(
-					_("Under Central Civil Services (CCS) Rules and statutory administrative propriety, an officer cannot recommend, sanction, or approve their own leave application. Your application must be processed by your designated Reporting Officer ({0}) / Sanctioning Authority ({1}).").format(
-						self.reports_to or "RO", self.leave_approver or "SA"
-					),
+					_("Under Central Civil Services (CCS) Rules and statutory administrative propriety, an officer cannot recommend, verify, sanction, or reject their own leave application."),
 					title=_("Self-Approval Prohibited")
 				)
 
@@ -80,16 +79,23 @@ class CCSLeaveApplication(Document):
 						title=_("Unauthorized Reporting Officer")
 					)
 
-		# 3. Designated Sanctioning Authority Verification
-		if action in ["Sanction Leave", "Sanction"]:
-			user_roles = frappe.get_roles(user)
-			if "System Manager" not in user_roles:
-				if self.leave_approver and user_emp and user_emp != self.leave_approver:
-					sa_name = frappe.db.get_value("Govt Employee", self.leave_approver, "employee_name") or self.leave_approver
-					frappe.throw(
-						_("Only your designated Sanctioning Authority ({0}) is authorized to sanction this leave application.").format(sa_name),
-						title=_("Unauthorized Sanctioning Authority")
-					)
+		# 3. Dealing Hand Verification Enforcement
+		if action == "Verify & Forward to Admin":
+			user_roles = set(frappe.get_roles(user))
+			if not (user_roles & {"System Manager", "Govt HR Admin", "Dealing Hand - Leave Management", "Dealing Assistant"}):
+				frappe.throw(
+					_("Only the Leave Management Dealing Hand is authorized to verify and forward this leave application to Admin."),
+					title=_("Unauthorized Dealing Hand")
+				)
+
+		# 4. Admin Sanction / Rejection Verification
+		if action in ["Sanction Leave", "Sanction", "Reject Leave"]:
+			user_roles = set(frappe.get_roles(user))
+			if not (user_roles & {"System Manager", "Govt HR Admin"}):
+				frappe.throw(
+					_("Only Admin (Govt HR Admin / System Manager) is authorized to approve or disapprove leave applications."),
+					title=_("Admin Approval Required")
+				)
 
 	def check_amendment_lock(self):
 		"""
@@ -105,8 +111,8 @@ class CCSLeaveApplication(Document):
 		if user == "Administrator":
 			return
 
-		user_roles = frappe.get_roles(user)
-		if "System Manager" in user_roles:
+		user_roles = set(frappe.get_roles(user))
+		if user_roles & {"System Manager", "Govt HR Admin"}:
 			return
 
 		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
@@ -115,7 +121,7 @@ class CCSLeaveApplication(Document):
 		# If current user is the applicant
 		if user == applicant_user or (user_emp and user_emp == self.employee):
 			old_doc = self.get_doc_before_save()
-			if old_doc and getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Sanctioned"]:
+			if old_doc and getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Recommended by RO", "Verified by Dealing Hand", "Sanctioned", "Sanctioned by Competent Authority"]:
 				# If status is not moving back to "Returned to Employee"
 				if getattr(self, "status", None) != "Returned to Employee":
 					for field in ["leave_type", "from_date", "to_date", "total_days", "half_day", "half_day_date", "half_day_session"]:

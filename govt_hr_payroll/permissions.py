@@ -85,11 +85,16 @@ def get_leave_application_permission_query_conditions(user=None):
 		escaped_emp = frappe.db.escape(emp_id)
 		conditions.append(f"`tabCCS Leave Application`.`employee` = {escaped_emp}")
 		conditions.append(f"`tabCCS Leave Application`.`reports_to` = {escaped_emp}")
-		conditions.append(
-			f"(`tabCCS Leave Application`.`leave_approver` = {escaped_emp} "
-			f"AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
-			f"('Recommended', 'Recommended by RO', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected'))"
-		)
+		if roles & {"Dealing Hand - Leave Management", "Dealing Assistant"}:
+			conditions.append(
+				f"COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
+				f"('Recommended', 'Recommended by RO', 'Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected')"
+			)
+		if "Govt HR Admin" in roles:
+			conditions.append(
+				f"COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
+				f"('Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected', 'Returned to Employee')"
+			)
 
 	return "(" + " OR ".join(conditions) + ")"
 
@@ -102,18 +107,28 @@ def has_leave_application_permission(doc, ptype="read", user=None):
 	if doc.owner == user or (emp_id and doc.employee == emp_id):
 		return True
 
-	if emp_id:
-		if doc.reports_to == emp_id:
-			return True
-		state = getattr(doc, "workflow_state", "") or ""
-		if doc.leave_approver == emp_id and state in (
-			"Recommended",
-			"Recommended by RO",
-			"Sanctioned",
-			"Sanctioned by Competent Authority",
-			"Rejected",
-		):
-			return True
+	state = getattr(doc, "workflow_state", "") or ""
+	if emp_id and doc.reports_to == emp_id:
+		return True
+
+	if (roles & {"Dealing Hand - Leave Management", "Dealing Assistant"}) and state in (
+		"Recommended",
+		"Recommended by RO",
+		"Verified by Dealing Hand",
+		"Sanctioned",
+		"Sanctioned by Competent Authority",
+		"Rejected",
+	):
+		return True
+
+	if "Govt HR Admin" in roles and state in (
+		"Verified by Dealing Hand",
+		"Sanctioned",
+		"Sanctioned by Competent Authority",
+		"Rejected",
+		"Returned to Employee",
+	):
+		return True
 
 	return False
 
@@ -182,11 +197,13 @@ def _has_stage_claim_permission(doc, user, role_state_map):
 
 _DA_DDO_CLAIM_STAGE_MAP = {
 	"Dealing Assistant": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"),
+	"Dealing Hand - Claims & Reimbursement": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"),
 	"Drawing and Disbursing Officer": ("Scrutinized by Office", "Sanctioned for Payment", "Rejected"),
 }
 
 _TADA_STAGE_MAP = {
 	"Dealing Assistant": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
+	"Dealing Hand - Tour TA DA": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
 	"Controlling Officer": ("Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
 	"Drawing and Disbursing Officer": ("Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"),
 }
@@ -259,7 +276,7 @@ def has_cghs_claim_permission(doc, ptype="read", user=None):
 
 def get_leave_ledger_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if has_full_access:
+	if has_full_access or ("Dealing Hand - Leave Management" in roles):
 		return ""
 
 	if not emp_id:
@@ -279,7 +296,7 @@ def get_leave_ledger_permission_query_conditions(user=None):
 
 def has_leave_ledger_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if has_full_access:
+	if has_full_access or ("Dealing Hand - Leave Management" in roles):
 		return True
 
 	if not emp_id:
@@ -299,7 +316,7 @@ def has_leave_ledger_permission(doc, ptype="read", user=None):
 
 def get_do_part_two_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer"}:
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Dealing Hand - Leave Management", "Drawing and Disbursing Officer"}:
 		return ""
 
 	if emp_id:
@@ -309,7 +326,7 @@ def get_do_part_two_permission_query_conditions(user=None):
 
 def has_do_part_two_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer"}:
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Dealing Hand - Leave Management", "Drawing and Disbursing Officer"}:
 		return True
 
 	if getattr(doc, "docstatus", 0) == 1 and emp_id and getattr(doc, "employee", None) == emp_id:

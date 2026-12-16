@@ -37,7 +37,7 @@ frappe.ui.form.on("CCS Leave Application", {
 				setTimeout(() => {
 					$(".btn-workflow-action").each(function() {
 						const action_text = $(this).text().trim();
-						if (["Recommend Leave", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave", "Recommend", "Sanction"].includes(action_text)) {
+						if (["Recommend Leave", "Verify & Forward to Admin", "Sanction Leave", "Scrutinize Leave", "Verify Leave Balance", "Reject Leave", "Recommend", "Sanction"].includes(action_text)) {
 							$(this).remove();
 						}
 					});
@@ -45,7 +45,7 @@ frappe.ui.form.on("CCS Leave Application", {
 
 				// 2. Lock form fields if application is already submitted and not returned
 				const current_state = frm.doc.workflow_state || frm.doc.status;
-				const locked_states = ["Applied", "Scrutinized", "Recommended", "Sanctioned", "Sanctioned by Competent Authority", "Recommended by RO", "Verified by Dealing Clerk", "Rejected"];
+				const locked_states = ["Applied", "Scrutinized", "Recommended", "Verified by Dealing Hand", "Sanctioned", "Sanctioned by Competent Authority", "Recommended by RO", "Verified by Dealing Clerk", "Rejected"];
 				if (locked_states.includes(current_state) || frm.doc.docstatus === 1) {
 					frm.disable_save();
 					if (frm.fields_dict) {
@@ -68,7 +68,7 @@ frappe.ui.form.on("CCS Leave Application", {
 						frm.dashboard.clear_headline();
 						if (frm.doc.docstatus === 1 || current_state === "Sanctioned" || current_state === "Sanctioned by Competent Authority") {
 							frm.dashboard.set_headline_alert(
-								__(`<b>Leave Sanctioned</b>: Your leave application has been approved by Sanctioning Authority (${sa_name}).`),
+								__(`<b>Leave Sanctioned</b>: Your leave application has been approved by Admin.`),
 								"green"
 							);
 						} else if (current_state === "Rejected") {
@@ -78,15 +78,16 @@ frappe.ui.form.on("CCS Leave Application", {
 							);
 						} else {
 							frm.dashboard.set_headline_alert(
-								__(`<b>Application Submitted & Locked</b>: This leave application is pending with your Reporting Officer (${ro_name}) / Sanctioning Authority (${sa_name}). You cannot amend or modify dates/details while under official scrutiny.`),
+								__(`<b>Application Submitted & Locked</b>: This leave application is under review (Reporting Officer: ${ro_name} → Dealing Hand → Admin). You cannot amend or modify dates/details while under official scrutiny.`),
 								"blue"
 							);
 						}
 					});
 				}
 			} else if (frappe.session.user !== "Administrator") {
-				// Approvers cannot modify the applicant's leave dates, type, or Half Day checkbox
-				if (!frm.is_new()) {
+				const is_admin_role = frappe.user.has_role("System Manager") || frappe.user.has_role("Govt HR Admin");
+				// Admin has full rights to edit; Reporting Officer and Dealing Hand cannot modify employee dates
+				if (!frm.is_new() && !is_admin_role) {
 					const leave_detail_fields = [
 						"employee", "leave_type", "from_date", "to_date",
 						"half_day", "half_day_date", "half_day_session",
@@ -96,12 +97,22 @@ frappe.ui.form.on("CCS Leave Application", {
 					leave_detail_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
 				}
 
-				// Enforce strict stage-based workflow buttons for Reporting Officer vs Sanctioning Authority
+				// Enforce strict stage-based workflow buttons
 				const wf_state = frm.doc.workflow_state || frm.doc.status;
 				const is_ro = user_emp && frm.doc.reports_to && user_emp === frm.doc.reports_to;
-				const is_sa = user_emp && frm.doc.leave_approver && user_emp === frm.doc.leave_approver;
+				const is_dh = frappe.user.has_role("Dealing Hand - Leave Management") || frappe.user.has_role("Dealing Assistant");
 
-				if (wf_state === "Recommended" && is_ro && !is_sa) {
+				if (wf_state === "Recommended" && is_ro && !is_dh && !is_admin_role) {
+					setTimeout(() => {
+						$(".btn-workflow-action, .actions-btn-group .dropdown-menu li").each(function() {
+							const txt = $(this).text().trim();
+							if (["Verify & Forward to Admin", "Sanction Leave", "Reject Leave", "Return to Employee"].includes(txt)) {
+								$(this).remove();
+							}
+						});
+					}, 150);
+					frm.disable_save();
+				} else if (wf_state === "Verified by Dealing Hand" && !is_admin_role) {
 					setTimeout(() => {
 						$(".btn-workflow-action, .actions-btn-group .dropdown-menu li").each(function() {
 							const txt = $(this).text().trim();
@@ -111,8 +122,8 @@ frappe.ui.form.on("CCS Leave Application", {
 						});
 					}, 150);
 					frm.disable_save();
-				} else if (wf_state === "Returned to Employee") {
-					// Only the applicant can edit & re-submit a returned leave application
+				} else if (wf_state === "Returned to Employee" && !is_admin_role) {
+					// Only the applicant (or Admin) can edit & re-submit a returned leave application
 					setTimeout(() => {
 						$(".btn-workflow-action, .actions-btn-group .dropdown-menu li").each(function() {
 							const txt = $(this).text().trim();
