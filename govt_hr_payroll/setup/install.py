@@ -1596,37 +1596,41 @@ a[href*="do-part" i] .sidebar-item-icon {
 				html += `<div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;color:#166534;font-size:12px;font-weight:500;">✅ No applications pending your approval right now.</div>`;
 			} else {
 				html += `
-					<div style="overflow-x:auto;">
-						<table class="table table-bordered" style="margin:0;font-size:12px;">
+					<div>
+						<table class="table table-bordered" style="margin:0;font-size:11.5px;width:100%;">
 							<thead>
 								<tr style="background:#f8fafc;color:#334155;">
-									<th>Module</th>
-									<th>Applicant</th>
-									<th>Applied On</th>
-									<th>Details</th>
-									<th>Reason / Purpose</th>
-									<th>Pending Stage</th>
-									<th style="text-align:center;">Action</th>
+									<th style="padding:6px 8px;">Application</th>
+									<th style="padding:6px 8px;">Details & Reason</th>
+									<th style="padding:6px 8px;">Stage & Timeline</th>
+									<th style="padding:6px 8px;text-align:center;width:96px;">Action</th>
 								</tr>
 							</thead>
 							<tbody>`;
 				items.forEach(function(item) {
 					const detHtml = item.details_title
 						? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
-						: esc(item.summary);
+						: `<b>${esc(item.summary)}</b>`;
 					const tlHtml = (item.timeline && item.timeline.length)
-						? `<div style="margin-top:4px;font-size:10px;color:#475569;line-height:1.35;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
+						? `<div style="margin-top:3px;font-size:10px;color:#475569;line-height:1.3;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
 						: '';
 					html += `
 						<tr>
-							<td><span style="font-weight:700;color:#1d4ed8;">${esc(item.module_label)}</span></td>
-							<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
-							<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
-							<td style="min-width:170px;">${detHtml}</td>
-							<td style="max-width:240px;white-space:normal;"><b>${esc(item.reason)}</b>${tlHtml}</td>
-							<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block;">${esc(item.action_needed || item.stage)}</span></td>
-							<td style="text-align:center;vertical-align:middle;">
-								<button type="button" class="btn btn-xs btn-primary govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;border:none;cursor:pointer;">Review & Act →</button>
+							<td style="padding:6px 8px;vertical-align:top;">
+								<span style="font-weight:700;color:#1d4ed8;">${esc(item.module_label)}</span><br>
+								<b>${esc(item.applicant_name)}</b> <span style="color:#64748b;font-size:10.5px;">(${esc(item.designation)})</span><br>
+								<span style="color:#64748b;font-size:10.5px;">Applied: ${esc(item.applied_on || '—')}</span>
+							</td>
+							<td style="padding:6px 8px;vertical-align:top;white-space:normal;">
+								${detHtml}
+								<div style="margin-top:2px;color:#334155;font-size:11px;">${esc(item.reason)}</div>
+							</td>
+							<td style="padding:6px 8px;vertical-align:top;">
+								<span style="background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;display:inline-block;">${esc(item.action_needed || item.stage)}</span>
+								${tlHtml}
+							</td>
+							<td style="padding:6px 8px;text-align:center;vertical-align:middle;">
+								<button type="button" class="btn btn-xs btn-primary govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 9px;border:none;cursor:pointer;white-space:nowrap;">Review →</button>
 							</td>
 						</tr>`;
 				});
@@ -1638,38 +1642,42 @@ a[href*="do-part" i] .sidebar-item-icon {
 		const myItems = res.my_applications || [];
 		if (myItems.length > 0) {
 			html += `
-				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">📤 My Pending Applications & Live Status (${myItems.length})</div>
-					<div style="overflow-x:auto;">
-						<table class="table table-bordered" style="margin:0;font-size:12px;">
+				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+					<div style="font-size:13.5px;font-weight:700;color:#1e293b;margin-bottom:8px;">📤 My Pending Applications & Live Status (${myItems.length})</div>
+					<div>
+						<table class="table table-bordered" style="margin:0;font-size:11.5px;width:100%;">
 							<thead>
 								<tr style="background:#f8fafc;color:#334155;">
-									<th>Module</th>
-									<th>Applied On</th>
-									<th>Details</th>
-									<th>Reason / Purpose</th>
-									<th>Current Stage</th>
-									<th>Pending With</th>
-									<th style="text-align:center;">View</th>
+									<th style="padding:6px 8px;">Application</th>
+									<th style="padding:6px 8px;">Details & Reason</th>
+									<th style="padding:6px 8px;">Stage & Pending With</th>
+									<th style="padding:6px 8px;text-align:center;width:70px;">View</th>
 								</tr>
 							</thead>
 							<tbody>`;
 			myItems.forEach(function(item) {
 				const detHtml = item.details_title
 					? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
-					: esc(item.summary);
+					: `<b>${esc(item.summary)}</b>`;
 				const tlHtml = (item.timeline && item.timeline.length)
-					? `<div style="margin-top:4px;font-size:10px;color:#475569;line-height:1.35;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
+					? `<div style="margin-top:3px;font-size:10px;color:#475569;line-height:1.3;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
 					: '';
 				html += `
 					<tr>
-						<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
-						<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
-						<td style="min-width:170px;">${detHtml}</td>
-						<td style="max-width:220px;white-space:normal;">${esc(item.reason)}${tlHtml}</td>
-						<td><span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
-						<td><b>${esc(item.pending_with)}</b></td>
-						<td style="text-align:center;">
+						<td style="padding:6px 8px;vertical-align:top;">
+							<span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span><br>
+							<span style="color:#64748b;font-size:10.5px;">Applied: ${esc(item.applied_on || '—')}</span>
+						</td>
+						<td style="padding:6px 8px;vertical-align:top;white-space:normal;">
+							${detHtml}
+							<div style="margin-top:2px;color:#334155;font-size:11px;">${esc(item.reason)}</div>
+						</td>
+						<td style="padding:6px 8px;vertical-align:top;">
+							<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;display:inline-block;">${esc(item.stage)}</span>
+							<div style="margin-top:2px;font-size:11px;">Pending: <b>${esc(item.pending_with)}</b></div>
+							${tlHtml}
+						</td>
+						<td style="padding:6px 8px;text-align:center;vertical-align:middle;">
 							<button type="button" class="btn btn-xs btn-default govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="font-weight:600;border-radius:5px;cursor:pointer;">View</button>
 						</td>
 					</tr>`;
@@ -1680,41 +1688,45 @@ a[href*="do-part" i] .sidebar-item-icon {
 		const compItems = res.recent_completed || [];
 		if (compItems.length > 0) {
 			html += `
-				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">✅ Recent Completed / Sanctioned Applications (${compItems.length})</div>
-					<div style="overflow-x:auto;">
-						<table class="table table-bordered" style="margin:0;font-size:12px;">
+				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+					<div style="display:flex;justify-content:space-between;align-items:center;">
+						<div style="font-size:13px;font-weight:700;color:#1e293b;">✅ Recent Completed / Sanctioned Applications (${compItems.length})</div>
+						<button type="button" class="btn btn-xs btn-default govt-toggle-completed" style="font-size:11px;font-weight:600;border-radius:5px;">Show</button>
+					</div>
+					<div class="govt-completed-body" style="display:none;margin-top:8px;">
+						<table class="table table-bordered" style="margin:0;font-size:11.5px;width:100%;">
 							<thead>
 								<tr style="background:#f8fafc;color:#334155;">
-									<th>Module</th>
-									<th>Applicant</th>
-									<th>Applied On</th>
-									<th>Details</th>
-									<th>Approval Timeline</th>
-									<th>Final Status</th>
-									<th style="text-align:center;">View</th>
+									<th style="padding:5px 8px;">Application</th>
+									<th style="padding:5px 8px;">Details</th>
+									<th style="padding:5px 8px;">Status & Timeline</th>
+									<th style="padding:5px 8px;text-align:center;width:70px;">View</th>
 								</tr>
 							</thead>
 							<tbody>`;
 			compItems.forEach(function(item) {
 				const detHtml = item.details_title
 					? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
-					: esc(item.summary);
+					: `<b>${esc(item.summary)}</b>`;
 				const tlHtml = (item.timeline && item.timeline.length)
-					? item.timeline.map(t => esc(t)).join('<br>')
-					: '—';
+					? `<div style="margin-top:3px;font-size:10px;color:#475569;line-height:1.3;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
+					: '';
 				const isRej = (item.stage || '').toLowerCase().includes('reject');
 				const badgeBg = isRej ? '#fee2e2' : '#dcfce7';
 				const badgeFg = isRej ? '#991b1b' : '#166534';
 				html += `
 					<tr>
-						<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
-						<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
-						<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
-						<td style="min-width:165px;">${detHtml}</td>
-						<td style="font-size:11px;color:#334155;line-height:1.4;">${tlHtml}</td>
-						<td><span style="background:${badgeBg};color:${badgeFg};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
-						<td style="text-align:center;">
+						<td style="padding:5px 8px;vertical-align:top;">
+							<span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span><br>
+							<b>${esc(item.applicant_name)}</b> <span style="color:#64748b;font-size:10.5px;">(${esc(item.designation)})</span><br>
+							<span style="color:#64748b;font-size:10.5px;">Applied: ${esc(item.applied_on || '—')}</span>
+						</td>
+						<td style="padding:5px 8px;vertical-align:top;">${detHtml}</td>
+						<td style="padding:5px 8px;vertical-align:top;">
+							<span style="background:${badgeBg};color:${badgeFg};padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;display:inline-block;">${esc(item.stage)}</span>
+							${tlHtml}
+						</td>
+						<td style="padding:5px 8px;text-align:center;vertical-align:middle;">
 							<button type="button" class="btn btn-xs btn-default govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="font-weight:600;border-radius:5px;cursor:pointer;">View</button>
 						</td>
 					</tr>`;
@@ -1723,6 +1735,15 @@ a[href*="do-part" i] .sidebar-item-icon {
 		}
 
 		approvalsBox.innerHTML = html;
+		const toggleBtn = approvalsBox.querySelector('.govt-toggle-completed');
+		const compBody = approvalsBox.querySelector('.govt-completed-body');
+		if (toggleBtn && compBody) {
+			toggleBtn.addEventListener('click', function() {
+				const hidden = compBody.style.display === 'none';
+				compBody.style.display = hidden ? 'block' : 'none';
+				toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+			});
+		}
 		approvalsBox.querySelectorAll('.govt-open-doc').forEach(function(btn) {
 			btn.addEventListener('click', function(e) {
 				e.preventDefault();
