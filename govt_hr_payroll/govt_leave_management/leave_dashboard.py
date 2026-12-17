@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, nowdate, getdate
+from frappe.utils import flt, nowdate, getdate, format_datetime, formatdate
 from govt_hr_payroll.permissions import _get_user_context
 
 @frappe.whitelist()
@@ -326,6 +326,34 @@ def get_employee_leave_dashboard(employee=None):
 		}
 
 
+def _fmt_dt(val):
+	return format_datetime(val, "dd-MM-yyyy, hh:mm a") if val else ""
+
+
+def _fmt_d(val):
+	return formatdate(val, "dd-MM-yyyy") if val else ""
+
+
+def _fmt_days(d):
+	val = flt(d or 1)
+	if val == 0.5:
+		return "0.5 Day (Half Day)"
+	if val == 1:
+		return "1 Day"
+	return f"{int(val) if val.is_integer() else val} Days"
+
+
+def _build_leave_timeline(row):
+	parts = []
+	if getattr(row, "recommended_on", None):
+		parts.append(f"RO Rec ({getattr(row, 'recommended_by', '') or 'RO'}): {_fmt_dt(row.recommended_on)}")
+	if getattr(row, "verified_on", None):
+		parts.append(f"DH Ver ({getattr(row, 'verified_by', '') or 'DH'}): {_fmt_dt(row.verified_on)}")
+	if getattr(row, "approved_on", None):
+		parts.append(f"Admin ({getattr(row, 'approved_by', '') or 'Admin'}): {_fmt_dt(row.approved_on)}")
+	return parts
+
+
 @frappe.whitelist()
 def get_pending_approvals_dashboard():
 	"""
@@ -350,28 +378,64 @@ def get_pending_approvals_dashboard():
 
 	pending_approvals = []
 	my_applications = []
+	recent_completed = []
 	counts = {"total": 0, "leave": 0, "cea": 0, "tour": 0, "paybill": 0}
 
 	# -------------------------------------------------------------
-	# 1. CCS Leave Applications Pending Approval
+	# 1. CCS Leave Applications Pending Approval & Recent Completed
 	# -------------------------------------------------------------
 	try:
 		leave_rows = frappe.get_all(
 			"CCS Leave Application",
-			filters={"docstatus": 0},
 			fields=[
 				"name", "employee", "employee_name", "designation", "leave_type",
 				"from_date", "to_date", "total_days", "reason_for_leave",
-				"workflow_state", "status", "reports_to", "dealing_hand", "leave_admin", "leave_approver", "owner"
+				"workflow_state", "status", "reports_to", "dealing_hand", "leave_admin",
+				"leave_approver", "owner", "creation", "modified",
+				"recommended_by", "recommended_on", "verified_by", "verified_on",
+				"approved_by", "approved_on"
 			],
 			order_by="modified desc",
+			limit_page_length=60,
 			ignore_permissions=True
 		)
 		for row in leave_rows:
 			state = row.workflow_state or row.status or "Applied"
-			if state in ("Sanctioned", "Sanctioned by Competent Authority", "Rejected", "Cancelled"):
-				continue
 			is_own = (row.owner == user) or (emp_id and row.employee == emp_id)
+			applied_on = _fmt_dt(row.creation)
+			details_title = f"{row.leave_type} • {_fmt_days(row.total_days or 1)}"
+			details_dates = f"{_fmt_d(row.from_date)} → {_fmt_d(row.to_date)}"
+			timeline = _build_leave_timeline(row)
+
+			if state in ("Sanctioned", "Sanctioned by Competent Authority", "Rejected", "Cancelled"):
+				in_chain = (
+					is_own
+					or is_admin
+					or (emp_id and row.reports_to == emp_id)
+					or (emp_id and getattr(row, "dealing_hand", None) == emp_id)
+					or (not getattr(row, "dealing_hand", None) and is_leave_dh)
+					or (emp_id and getattr(row, "leave_admin", None) == emp_id)
+					or (not getattr(row, "leave_admin", None) and is_govt_admin)
+				)
+				if in_chain:
+					recent_completed.append({
+						"doctype": "CCS Leave Application",
+						"route": f"/desk/ccs-leave-application/{row.name}",
+						"name": row.name,
+						"module_label": "CCS Leave",
+						"applicant_name": row.employee_name or row.employee,
+						"applicant_id": row.employee,
+						"designation": row.designation or "",
+						"applied_on": applied_on,
+						"details_title": details_title,
+						"details_dates": details_dates,
+						"summary": f"{details_title} ({details_dates})",
+						"reason": row.reason_for_leave or "—",
+						"stage": "Sanctioned" if "Sanction" in state else state,
+						"timeline": timeline,
+						"_sort": str(row.modified or row.creation or ""),
+					})
+				continue
 
 			# Track user's own pending applications
 			if is_own:
@@ -398,9 +462,13 @@ def get_pending_approvals_dashboard():
 					"route": f"/desk/ccs-leave-application/{row.name}",
 					"name": row.name,
 					"module_label": "CCS Leave",
-					"summary": f"{row.leave_type} ({row.total_days or 1}d: {row.from_date} to {row.to_date})",
+					"applied_on": applied_on,
+					"details_title": details_title,
+					"details_dates": details_dates,
+					"summary": f"{details_title} ({details_dates})",
 					"reason": row.reason_for_leave or "—",
 					"stage": state,
+					"timeline": timeline,
 					"pending_with": pending_with_name
 				})
 				continue  # Zero self-approval: never show own application in pending_approvals
@@ -432,9 +500,13 @@ def get_pending_approvals_dashboard():
 					"applicant_id": row.employee,
 					"applicant_name": row.employee_name or row.employee,
 					"designation": row.designation or "",
-					"summary": f"{row.leave_type} ({row.total_days or 1}d: {row.from_date} to {row.to_date})",
+					"applied_on": applied_on,
+					"details_title": details_title,
+					"details_dates": details_dates,
+					"summary": f"{details_title} ({details_dates})",
 					"reason": row.reason_for_leave or "No reason specified",
 					"stage": state,
+					"timeline": timeline,
 					"action_needed": action_needed
 				})
 				counts["leave"] += 1
@@ -758,13 +830,16 @@ def get_pending_approvals_dashboard():
 	except Exception as e:
 		frappe.log_error(f"Pending PayBill Dashboard Error: {e}")
 
+	recent_completed.sort(key=lambda x: x.get("_sort", ""), reverse=True)
+	recent_completed = recent_completed[:10]
 	counts["total"] = len(pending_approvals)
 	return {
 		"is_approver": can_approve_anything,
 		"user_emp": emp_id,
 		"counts": counts,
 		"pending_approvals": pending_approvals,
-		"my_applications": my_applications
+		"my_applications": my_applications,
+		"recent_completed": recent_completed,
 	}
 
 def get_default_cards():

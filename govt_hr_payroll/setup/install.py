@@ -1602,6 +1602,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 								<tr style="background:#f8fafc;color:#334155;">
 									<th>Module</th>
 									<th>Applicant</th>
+									<th>Applied On</th>
 									<th>Details</th>
 									<th>Reason / Purpose</th>
 									<th>Pending Stage</th>
@@ -1610,13 +1611,20 @@ a[href*="do-part" i] .sidebar-item-icon {
 							</thead>
 							<tbody>`;
 				items.forEach(function(item) {
+					const detHtml = item.details_title
+						? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
+						: esc(item.summary);
+					const tlHtml = (item.timeline && item.timeline.length)
+						? `<div style="margin-top:4px;font-size:10px;color:#475569;line-height:1.35;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
+						: '';
 					html += `
 						<tr>
 							<td><span style="font-weight:700;color:#1d4ed8;">${esc(item.module_label)}</span></td>
 							<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
-							<td>${esc(item.summary)}</td>
-							<td style="max-width:260px;white-space:normal;"><b>${esc(item.reason)}</b></td>
-							<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.action_needed || item.stage)}</span></td>
+							<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
+							<td style="min-width:170px;">${detHtml}</td>
+							<td style="max-width:240px;white-space:normal;"><b>${esc(item.reason)}</b>${tlHtml}</td>
+							<td><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block;">${esc(item.action_needed || item.stage)}</span></td>
 							<td style="text-align:center;vertical-align:middle;">
 								<button type="button" class="btn btn-xs btn-primary govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="background:#2563eb;color:#fff;font-weight:600;border-radius:5px;padding:4px 10px;border:none;cursor:pointer;">Review & Act →</button>
 							</td>
@@ -1637,6 +1645,7 @@ a[href*="do-part" i] .sidebar-item-icon {
 							<thead>
 								<tr style="background:#f8fafc;color:#334155;">
 									<th>Module</th>
+									<th>Applied On</th>
 									<th>Details</th>
 									<th>Reason / Purpose</th>
 									<th>Current Stage</th>
@@ -1646,13 +1655,65 @@ a[href*="do-part" i] .sidebar-item-icon {
 							</thead>
 							<tbody>`;
 			myItems.forEach(function(item) {
+				const detHtml = item.details_title
+					? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
+					: esc(item.summary);
+				const tlHtml = (item.timeline && item.timeline.length)
+					? `<div style="margin-top:4px;font-size:10px;color:#475569;line-height:1.35;">${item.timeline.map(t => esc(t)).join('<br>')}</div>`
+					: '';
 				html += `
 					<tr>
 						<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
-						<td>${esc(item.summary)}</td>
-						<td style="max-width:240px;white-space:normal;">${esc(item.reason)}</td>
+						<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
+						<td style="min-width:170px;">${detHtml}</td>
+						<td style="max-width:220px;white-space:normal;">${esc(item.reason)}${tlHtml}</td>
 						<td><span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
 						<td><b>${esc(item.pending_with)}</b></td>
+						<td style="text-align:center;">
+							<button type="button" class="btn btn-xs btn-default govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="font-weight:600;border-radius:5px;cursor:pointer;">View</button>
+						</td>
+					</tr>`;
+			});
+			html += `</tbody></table></div></div>`;
+		}
+
+		const compItems = res.recent_completed || [];
+		if (compItems.length > 0) {
+			html += `
+				<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">✅ Recent Completed / Sanctioned Applications (${compItems.length})</div>
+					<div style="overflow-x:auto;">
+						<table class="table table-bordered" style="margin:0;font-size:12px;">
+							<thead>
+								<tr style="background:#f8fafc;color:#334155;">
+									<th>Module</th>
+									<th>Applicant</th>
+									<th>Applied On</th>
+									<th>Details</th>
+									<th>Approval Timeline</th>
+									<th>Final Status</th>
+									<th style="text-align:center;">View</th>
+								</tr>
+							</thead>
+							<tbody>`;
+			compItems.forEach(function(item) {
+				const detHtml = item.details_title
+					? `<b>${esc(item.details_title)}</b><br><span style="color:#475569;font-size:11px;">${esc(item.details_dates || '')}</span>`
+					: esc(item.summary);
+				const tlHtml = (item.timeline && item.timeline.length)
+					? item.timeline.map(t => esc(t)).join('<br>')
+					: '—';
+				const isRej = (item.stage || '').toLowerCase().includes('reject');
+				const badgeBg = isRej ? '#fee2e2' : '#dcfce7';
+				const badgeFg = isRej ? '#991b1b' : '#166534';
+				html += `
+					<tr>
+						<td><span style="font-weight:700;color:#0f766e;">${esc(item.module_label)}</span></td>
+						<td><b>${esc(item.applicant_name)}</b><br><span style="color:#64748b;font-size:11px;">${esc(item.applicant_id)} (${esc(item.designation)})</span></td>
+						<td style="white-space:nowrap;font-size:11px;color:#475569;">${esc(item.applied_on || '—')}</td>
+						<td style="min-width:165px;">${detHtml}</td>
+						<td style="font-size:11px;color:#334155;line-height:1.4;">${tlHtml}</td>
+						<td><span style="background:${badgeBg};color:${badgeFg};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${esc(item.stage)}</span></td>
 						<td style="text-align:center;">
 							<button type="button" class="btn btn-xs btn-default govt-open-doc" data-doctype="${esc(item.doctype)}" data-name="${esc(item.name)}" data-route="${esc(item.route)}" style="font-weight:600;border-radius:5px;cursor:pointer;">View</button>
 						</td>

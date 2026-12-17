@@ -7,6 +7,24 @@ frappe.ui.form.on("CCS Leave Application", {
 		frm.trigger("toggle_half_day_fields");
 		frm.trigger("show_approver_details");
 		frm.trigger("enforce_applicant_restrictions");
+		frm.trigger("disable_readonly_link_clicks");
+	},
+
+	disable_readonly_link_clicks(frm) {
+		const link_fields = ["employee", "office_unit", "reports_to", "dealing_hand", "leave_admin", "leave_type"];
+		setTimeout(() => {
+			link_fields.forEach((fn) => {
+				const ctrl = frm.fields_dict && frm.fields_dict[fn];
+				if (ctrl && ctrl.$wrapper && (ctrl.df.read_only || frm.doc.docstatus === 1)) {
+					ctrl.$wrapper.find(".control-value a, .link-btn").css({
+						"pointer-events": "none",
+						"color": "inherit",
+						"text-decoration": "none",
+						"cursor": "default"
+					});
+				}
+			});
+		}, 120);
 	},
 
 	auto_set_employee_for_self(frm) {
@@ -89,12 +107,13 @@ frappe.ui.form.on("CCS Leave Application", {
 				// Admin has full rights to edit; Reporting Officer and Dealing Hand cannot modify employee dates
 				if (!frm.is_new() && !is_admin_role) {
 					const leave_detail_fields = [
-						"employee", "leave_type", "from_date", "to_date",
+						"employee", "office_unit", "leave_type", "from_date", "to_date",
 						"half_day", "half_day_date", "half_day_session",
 						"reason_for_leave", "prefix_from_date", "prefix_to_date",
 						"suffix_from_date", "suffix_to_date", "address_during_leave", "contact_number"
 					];
 					leave_detail_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
+					frm.trigger("disable_readonly_link_clicks");
 				}
 
 				// Enforce strict stage-based workflow buttons

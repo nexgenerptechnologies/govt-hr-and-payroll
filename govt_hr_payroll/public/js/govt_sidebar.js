@@ -658,20 +658,7 @@ a[href*="/desk#Flow"] {
 
 		const isStaff = frappe.session && frappe.session.user && frappe.session.user !== "Guest";
 		const roles = (frappe.user_roles || []);
-		const hasOfficerRole = roles.some(r => ["System Manager", "Workspace Manager", "Govt HR Admin", "Dealing Assistant", "Dealing Hand - Payroll", "Dealing Hand - Income Tax", "Section Officer", "Drawing and Disbursing Officer", "Pay and Accounts Officer"].includes(r));
-
-		const dhModuleAllow = {
-			"Dealing Hand - Leave Management": "leave",
-			"Dealing Hand - Payroll": "payroll",
-			"Dealing Hand - Income Tax": "tax",
-			"Dealing Hand - Claims & Reimbursement": "claim",
-			"Dealing Hand - Tour TA DA": "tour"
-		};
-		const isFullAdminOrDDO = roles.some(r => ["Administrator", "System Manager", "Govt HR Admin", "Dealing Assistant", "Drawing and Disbursing Officer", "Section Officer"].includes(r));
-		const activeDhRoles = Object.keys(dhModuleAllow).filter(r => roles.includes(r));
-		const allowedDhKeys = (!isFullAdminOrDDO && activeDhRoles.length > 0)
-			? new Set(activeDhRoles.map(r => dhModuleAllow[r]))
-			: null;
+		const canViewPayroll = roles.some(r => ["System Manager", "Workspace Manager", "Govt HR Admin", "Dealing Assistant", "Dealing Hand - Payroll", "Section Officer", "Drawing and Disbursing Officer", "Pay and Accounts Officer"].includes(r));
 
 		// 1. Purge individual DocTypes to prevent an endlessly long, scrolling sidebar
 		const clutterPatterns = [
@@ -690,24 +677,9 @@ a[href*="/desk#Flow"] {
 				return;
 			}
 
-			// If pure module-specific Dealing Hand, keep ONLY Home + their assigned module
-			if (allowedDhKeys) {
-				const isHome = text === "home" || href.includes("govt-masters");
-				const modKey = (text === "payroll" || href.includes("govt-payroll")) ? "payroll"
-					: (text === "income tax" || href.includes("govt-income-tax")) ? "tax"
-					: (text.includes("leave management") || href.includes("govt-leave-management")) ? "leave"
-					: (text.includes("claims & reimbursements") || href.includes("govt-claims")) ? "claim"
-					: (text.includes("tour ta & da") || href.includes("govt-tour-ta-da")) ? "tour"
-					: null;
-				if (modKey && !isHome && !allowedDhKeys.has(modKey)) {
-					el.remove ? el.remove() : (el.style.display = "none");
-					return;
-				}
-			}
-
-			// If general employee (like Shivani), IMMEDIATELY PURGE Payroll and Income Tax
-			if (!hasOfficerRole) {
-				if (text === "payroll" || href.includes("payroll") || text === "income tax" || href.includes("tax") || text.includes("pay bill") || href.includes("pay_bill") || text.includes("arrear")) {
+			// Hide office-wide Payroll module from employees and non-Payroll Dealing Hands
+			if (!canViewPayroll) {
+				if (text === "payroll" || href.includes("payroll") || text.includes("pay bill") || href.includes("pay_bill") || text.includes("arrear")) {
 					el.remove ? el.remove() : (el.style.display = "none");
 					return;
 				}
@@ -725,15 +697,13 @@ a[href*="/desk#Flow"] {
 		// 2. Ensure only the exact role-permitted modules exist in the sidebar
 		const currentText = Array.from(sidebarContainer.querySelectorAll("a, .sidebar-item, .standard-sidebar-item")).map(el => (el.innerText || "").toLowerCase()).join(" ");
 
-		const allExpectedModules = [
+		const expectedModules = [
 			{ key: "home", label: "Home", href: "/desk/govt-masters", iconClass: "govt-badge-home", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>` },
+			{ key: "tax", label: "Income Tax", href: "/desk/income-tax/govt-income-tax", iconClass: "govt-badge-tax", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line></svg>` },
 			{ key: "leave", label: "Leave Management", href: "/desk/leave-management/govt-leave-management", iconClass: "govt-badge-leave", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
 			{ key: "claim", label: "Claims & Reimbursements", href: "/desk/claims-and-reimbursements/govt-claims", iconClass: "govt-badge-claim", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>` },
 			{ key: "tour", label: "Tour TA & DA", href: "/desk/tour-ta-and-da/govt-tour-ta-da", iconClass: "govt-badge-tour", iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>` }
 		];
-		const expectedModules = allowedDhKeys
-			? allExpectedModules.filter(m => m.key === "home" || allowedDhKeys.has(m.key))
-			: allExpectedModules;
 
 		if (hasOfficerRole) {
 			expectedModules.splice(1, 0, 

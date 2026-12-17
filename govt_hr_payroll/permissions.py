@@ -350,6 +350,24 @@ def has_do_part_two_permission(doc, ptype="read", user=None):
 	return False
 
 
+def get_income_tax_permission_query_conditions(user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Hand - Income Tax", "Dealing Assistant", "Drawing and Disbursing Officer", "Pay and Accounts Officer"}:
+		return ""
+	if emp_id:
+		return f"`tabGovt Income Tax Statement`.`employee` = {frappe.db.escape(emp_id)}"
+	return "1=0"
+
+
+def has_income_tax_permission(doc, ptype="read", user=None):
+	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
+	if roles & {"Administrator", "System Manager", "Govt HR Admin", "Dealing Hand - Income Tax", "Dealing Assistant", "Drawing and Disbursing Officer", "Pay and Accounts Officer"}:
+		return True
+	if ptype in ("read", "print", "select") and emp_id and getattr(doc, "employee", None) == emp_id:
+		return True
+	return False
+
+
 # ---------------------------------------------------------------------------
 # 4. Frappe User DocType (prevent non-admin employees from listing all users)
 # ---------------------------------------------------------------------------

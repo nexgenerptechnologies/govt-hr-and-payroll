@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import date_diff, getdate, flt, nowdate
+from frappe.utils import date_diff, getdate, flt, nowdate, now_datetime
 
 class CCSLeaveApplication(Document):
 	def validate(self):
@@ -112,6 +112,23 @@ class CCSLeaveApplication(Document):
 						_("Only Admin (Govt HR Admin / System Manager) is authorized to approve or disapprove leave applications."),
 						title=_("Admin Approval Required")
 					)
+
+		# 5. Stamp Approval Audit Trail (Date, Time & Officer Name)
+		actor_name = (
+			frappe.db.get_value("Govt Employee", {"user_id": user}, "employee_name")
+			or frappe.utils.get_fullname(user)
+			or user
+		)
+		now_ts = now_datetime()
+		if action in ["Recommend Leave", "Recommend"]:
+			self.recommended_by = actor_name
+			self.recommended_on = now_ts
+		elif action == "Verify & Forward to Admin":
+			self.verified_by = actor_name
+			self.verified_on = now_ts
+		elif action in ["Sanction Leave", "Sanction", "Reject Leave"]:
+			self.approved_by = actor_name
+			self.approved_on = now_ts
 
 	def check_amendment_lock(self):
 		"""

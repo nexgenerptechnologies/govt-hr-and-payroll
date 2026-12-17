@@ -81,30 +81,16 @@ class GovtEmployee(Document):
 			if frappe.db.exists("Role", r):
 				user_doc.append("roles", {"role": r})
 
-		# Module isolation for module-specific Dealing Hands
-		dh_module_map = {
-			"Dealing Hand - Leave Management": "Govt Leave Management",
-			"Dealing Hand - Payroll": "Govt Payroll",
-			"Dealing Hand - Income Tax": "Govt Income Tax",
-			"Dealing Hand - Claims & Reimbursement": "Govt Claims",
-			"Dealing Hand - Tour TA DA": "Govt Tour TA DA",
-		}
-		all_govt_modules = {
-			"Govt Leave Management",
-			"Govt Payroll",
-			"Govt Income Tax",
-			"Govt Claims",
-			"Govt Tour TA DA",
-		}
-		if self.portal_role in dh_module_map:
-			allowed_mod = dh_module_map[self.portal_role]
-			other_govt = sorted(all_govt_modules - {allowed_mod})
+		# Keep self-service modules (Leave, Claims, Tour, Income Tax) unblocked for all staff;
+		# only block office-wide Govt Payroll for non-Payroll Dealing Hands/Employees
+		self_service_mods = {"Govt Leave Management", "Govt Claims", "Govt Tour TA DA", "Govt Income Tax"}
+		user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module not in self_service_mods])
+		if self.portal_role in ("Dealing Hand - Leave Management", "Dealing Hand - Income Tax", "Dealing Hand - Claims & Reimbursement", "Dealing Hand - Tour TA DA", "Employee", "Reporting Officer"):
 			cur_blocked = {b.module for b in user_doc.get("block_modules", [])}
-			for m in other_govt:
-				if m not in cur_blocked:
-					user_doc.append("block_modules", {"module": m})
-		elif self.portal_role == "Admin":
-			user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module not in all_govt_modules])
+			if "Govt Payroll" not in cur_blocked:
+				user_doc.append("block_modules", {"module": "Govt Payroll"})
+		elif self.portal_role in ("Dealing Hand - Payroll", "Admin"):
+			user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module != "Govt Payroll"])
 
 		user_doc.flags.ignore_permissions = True
 		user_doc.save()

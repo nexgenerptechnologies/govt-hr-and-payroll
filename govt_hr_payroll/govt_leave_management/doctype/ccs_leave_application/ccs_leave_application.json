@@ -45,6 +45,14 @@
   "medical_certificate_file",
   "column_break_sanction",
   "sanctioning_authority_remarks",
+  "audit_trail_section",
+  "recommended_by",
+  "recommended_on",
+  "verified_by",
+  "verified_on",
+  "column_break_audit",
+  "approved_by",
+  "approved_on",
   "amended_from"
  ],
  "fields": [
@@ -316,6 +324,52 @@
    "fieldname": "sanctioning_authority_remarks",
    "fieldtype": "Small Text",
    "label": "Competent Authority Sanction Remarks"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "audit_trail_section",
+   "fieldtype": "Section Break",
+   "label": "Approval Audit Trail (Date & Time)"
+  },
+  {
+   "fieldname": "recommended_by",
+   "fieldtype": "Data",
+   "label": "Recommended By (RO)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recommended_on",
+   "fieldtype": "Datetime",
+   "label": "Recommended On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "verified_by",
+   "fieldtype": "Data",
+   "label": "Verified By (Dealing Hand)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "verified_on",
+   "fieldtype": "Datetime",
+   "label": "Verified On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_audit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Data",
+   "label": "Approved / Rejected By (Admin)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved / Rejected On",
+   "read_only": 1
   },
   {
    "fieldname": "amended_from",
