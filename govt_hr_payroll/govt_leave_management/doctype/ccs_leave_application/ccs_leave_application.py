@@ -277,6 +277,37 @@ class CCSLeaveApplication(Document):
 		leave_name = (self.leave_type or "").lower()
 		current_year = getdate(self.from_date or nowdate()).year
 
+		# Station Leave, LTC, and Leave Encashment mandatory validations
+		if getattr(self, "permission_to_leave_station", 0) and not (getattr(self, "station_leave_address", None) or "").strip():
+			frappe.throw(
+				_("Please enter your station leave address during the leave period."),
+				title=_("Station Leave Address Required")
+			)
+
+		if getattr(self, "is_ltc_availed", 0) and not (getattr(self, "ltc_block_year", None) or "").strip():
+			frappe.throw(
+				_("Please enter the LTC Block Year when 'LTC Availed During Leave?' is checked."),
+				title=_("LTC Block Year Required")
+			)
+
+		if getattr(self, "is_leave_encashment_sought", 0):
+			enc_days = flt(getattr(self, "encashment_days", 0))
+			if enc_days <= 0 or enc_days > 10:
+				frappe.throw(
+					_("Please enter valid Encashment Days (1 to 10 days) when 'Leave Encashment Sought?' is checked."),
+					title=_("Encashment Days Required")
+				)
+
+		# Commuted Leave: Medical Certificate Document is mandatory under CCS Rule 30
+		if leave_code == "COM" or "commuted" in leave_name:
+			if getattr(self, "medical_certificate_file", None):
+				self.medical_certificate_attached = 1
+			else:
+				frappe.throw(
+					_("Under CCS Leave Rules (Rule 30), attaching a Medical Certificate Document is mandatory for Commuted Leave."),
+					title=_("Medical Certificate Mandatory")
+				)
+
 		# Rule 12: Absolute maximum continuous period of any leave is 5 years (1,825 days)
 		if self.total_days > 1825:
 			frappe.throw(

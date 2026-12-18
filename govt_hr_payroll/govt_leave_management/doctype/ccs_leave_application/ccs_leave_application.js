@@ -5,6 +5,7 @@ frappe.ui.form.on("CCS Leave Application", {
 	refresh(frm) {
 		frm.trigger("auto_set_employee_for_self");
 		frm.trigger("toggle_half_day_fields");
+		frm.trigger("toggle_mandatory_leave_fields");
 		frm.trigger("show_approver_details");
 		frm.trigger("enforce_applicant_restrictions");
 		frm.trigger("disable_readonly_link_clicks");
@@ -292,6 +293,7 @@ frappe.ui.form.on("CCS Leave Application", {
 	},
 
 	leave_type(frm) {
+		frm.trigger("toggle_mandatory_leave_fields");
 		if (!frm.doc.leave_type) return;
 
 		// Clarification on Half Pay Leave (HPL) vs Half Day Leave
@@ -368,10 +370,31 @@ frappe.ui.form.on("CCS Leave Application", {
 		}
 	},
 
-	permission_to_leave_station(frm) {
-		if (frm.doc.permission_to_leave_station && !frm.doc.station_leave_address) {
-			frappe.msgprint(__("Please enter your station leave address during the leave period."));
+	toggle_mandatory_leave_fields(frm) {
+		const is_commuted = frm.doc.leave_type === "Commuted Leave";
+		if (is_commuted && frm.doc.docstatus === 0 && !frm.doc.medical_certificate_attached) {
+			frm.set_value("medical_certificate_attached", 1);
 		}
+		frm.toggle_reqd("station_leave_address", !!frm.doc.permission_to_leave_station);
+		frm.toggle_reqd("ltc_block_year", !!frm.doc.is_ltc_availed);
+		frm.toggle_reqd("encashment_days", !!frm.doc.is_leave_encashment_sought);
+		frm.toggle_reqd("medical_certificate_file", is_commuted || !!frm.doc.medical_certificate_attached);
+	},
+
+	permission_to_leave_station(frm) {
+		frm.trigger("toggle_mandatory_leave_fields");
+	},
+
+	is_ltc_availed(frm) {
+		frm.trigger("toggle_mandatory_leave_fields");
+	},
+
+	is_leave_encashment_sought(frm) {
+		frm.trigger("toggle_mandatory_leave_fields");
+	},
+
+	medical_certificate_attached(frm) {
+		frm.trigger("toggle_mandatory_leave_fields");
 	},
 
 	prefix_holidays(frm) {

@@ -273,7 +273,8 @@
    "depends_on": "eval:doc.permission_to_leave_station==1",
    "fieldname": "station_leave_address",
    "fieldtype": "Small Text",
-   "label": "Address during Leave Period"
+   "label": "Address during Leave Period",
+   "mandatory_depends_on": "eval:doc.permission_to_leave_station==1"
   },
   {
    "default": "0",
@@ -285,7 +286,8 @@
    "depends_on": "eval:doc.is_ltc_availed==1",
    "fieldname": "ltc_block_year",
    "fieldtype": "Data",
-   "label": "LTC Block Year (e.g. 2026-2029)"
+   "label": "LTC Block Year (e.g. 2026-2029)",
+   "mandatory_depends_on": "eval:doc.is_ltc_availed==1"
   },
   {
    "default": "0",
@@ -297,7 +299,8 @@
    "depends_on": "eval:doc.is_leave_encashment_sought==1",
    "fieldname": "encashment_days",
    "fieldtype": "Int",
-   "label": "Encashment Days (Max 10 days for LTC)"
+   "label": "Encashment Days (Max 10 days for LTC)",
+   "mandatory_depends_on": "eval:doc.is_leave_encashment_sought==1"
   },
   {
    "fieldname": "section_break_medical",
@@ -311,10 +314,11 @@
    "label": "Medical Certificate Attached"
   },
   {
-   "depends_on": "eval:doc.medical_certificate_attached==1",
+   "depends_on": "eval:doc.medical_certificate_attached==1 || doc.leave_type=='Commuted Leave'",
    "fieldname": "medical_certificate_file",
    "fieldtype": "Attach",
-   "label": "Medical Certificate Document"
+   "label": "Medical Certificate Document",
+   "mandatory_depends_on": "eval:doc.leave_type=='Commuted Leave' || doc.medical_certificate_attached==1"
   },
   {
    "fieldname": "column_break_sanction",
