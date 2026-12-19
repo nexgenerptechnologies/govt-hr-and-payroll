@@ -374,6 +374,16 @@ def get_pending_approvals_dashboard():
 	is_ro = "Reporting Officer" in roles
 	is_ca = "Competent Authority" in roles
 	is_co = "Controlling Officer" in roles
+	dh_roles = {
+		"Dealing Hand - Leave Management",
+		"Dealing Hand - Payroll",
+		"Dealing Hand - Income Tax",
+		"Dealing Hand - Claims & Reimbursement",
+		"Dealing Hand - Tour TA DA",
+	}
+	is_pure_dh = bool(roles & dh_roles) and not bool(
+		roles & {"Administrator", "System Manager", "Govt HR Admin", "Drawing and Disbursing Officer", "Govt Employee", "Employee Master"}
+	)
 	can_approve_anything = bool(has_full_access or is_approver or is_leave_dh or is_claims_dh or is_tour_dh or is_payroll_dh)
 
 	pending_approvals = []
@@ -832,9 +842,13 @@ def get_pending_approvals_dashboard():
 
 	recent_completed.sort(key=lambda x: x.get("_sort", ""), reverse=True)
 	recent_completed = recent_completed[:10]
+	if is_pure_dh:
+		my_applications = []
 	counts["total"] = len(pending_approvals)
 	return {
 		"is_approver": can_approve_anything,
+		"is_pure_dealing_hand": is_pure_dh,
+		"dh_roles": sorted(roles & dh_roles),
 		"user_emp": emp_id,
 		"counts": counts,
 		"pending_approvals": pending_approvals,

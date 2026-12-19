@@ -1574,6 +1574,25 @@ a[href*="do-part" i] .sidebar-item-icon {
 	function renderPendingApprovals(res) {
 		if (!approvalsBox || !res) return;
 		const esc = (s) => frappe.utils.escape_html(String(s || ''));
+		if (res.is_pure_dealing_hand) {
+			if (grid) grid.style.display = 'none';
+			const hdr = root_element.querySelector('.govt-ehrms-controls, .govt-ehrms-header');
+			if (hdr) hdr.style.display = 'none';
+			const dhRoles = res.dh_roles || [];
+			const allowedWords = [];
+			if (dhRoles.includes('Dealing Hand - Leave Management')) allowedWords.push('leave', 'do part ii');
+			if (dhRoles.includes('Dealing Hand - Payroll')) allowedWords.push('pay bill', 'arrear', 'supplementary', 'payroll');
+			if (dhRoles.includes('Dealing Hand - Income Tax')) allowedWords.push('income tax');
+			if (dhRoles.includes('Dealing Hand - Claims & Reimbursement')) allowedWords.push('cea', 'medical');
+			if (dhRoles.includes('Dealing Hand - Tour TA DA')) allowedWords.push('tour', 'ta/da', 'tada');
+			document.querySelectorAll('.ce-block .widget.shortcut-widget-box, .ce-block .widget.links-widget-box').forEach(function(w) {
+				const txt = (w.innerText || '').toLowerCase();
+				if (!allowedWords.some(k => txt.includes(k))) {
+					const blk = w.closest('.ce-block') || w;
+					blk.style.display = 'none';
+				}
+			});
+		}
 		let html = '';
 
 		if (res.is_approver) {
