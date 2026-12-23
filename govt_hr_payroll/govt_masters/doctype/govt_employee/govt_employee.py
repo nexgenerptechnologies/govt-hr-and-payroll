@@ -16,6 +16,18 @@ class GovtEmployee(Document):
 
 	def on_update(self):
 		self.sync_portal_role_and_user()
+		self.ensure_assigned_ro_has_role()
+
+	def ensure_assigned_ro_has_role(self):
+		"""Ensure the employee selected as Reporting Officer (RO) holds the Reporting Officer role."""
+		if getattr(self, "reports_to", None):
+			ro_user = frappe.db.get_value("Govt Employee", self.reports_to, "user_id")
+			if ro_user and frappe.db.exists("User", ro_user) and frappe.db.exists("Role", "Reporting Officer"):
+				if not frappe.db.exists("Has Role", {"parent": ro_user, "parenttype": "User", "role": "Reporting Officer"}):
+					u = frappe.get_doc("User", ro_user)
+					u.append("roles", {"role": "Reporting Officer"})
+					u.flags.ignore_permissions = True
+					u.save()
 
 	def sync_portal_role_and_user(self):
 		"""Auto-create User (if login_email given) and sync Frappe roles & module isolation from portal_role."""
@@ -24,8 +36,14 @@ class GovtEmployee(Document):
 		sess_roles = set(frappe.get_roles(frappe.session.user))
 		if frappe.session.user != "Administrator" and not (sess_roles & {"System Manager", "Govt HR Admin"}):
 			return
-		if not self.has_value_changed("portal_role") and not self.has_value_changed("login_email") and not self.has_value_changed("user_id"):
-			return
+		if not self.is_new():
+			prev = self.get_doc_before_save()
+			prev_role = getattr(prev, "portal_role", None) if prev else None
+			if prev_role == self.portal_role and not self.has_value_changed("login_email") and not self.has_value_changed("user_id"):
+				return
+			# Do not overwrite existing roles if portal_role was previously unset on legacy records unless explicitly changed to a non-Employee role
+			if not prev_role and self.portal_role == "Employee":
+				return
 
 		target_user = self.user_id
 		if not target_user and getattr(self, "login_email", None):

@@ -35,6 +35,25 @@ def after_migrate():
 	setup_sidebars()
 	assign_nitin_roles()
 	setup_initial_employees()
+	ensure_reporting_officer_roles()
+
+def ensure_reporting_officer_roles():
+	"""Ensure every employee designated as reports_to has the Reporting Officer role."""
+	try:
+		ro_ids = frappe.db.sql_list(
+			"SELECT DISTINCT reports_to FROM `tabGovt Employee` WHERE COALESCE(reports_to, '') != ''"
+		)
+		for emp_id in ro_ids:
+			uid = frappe.db.get_value("Govt Employee", emp_id, "user_id")
+			if uid and frappe.db.exists("User", uid) and frappe.db.exists("Role", "Reporting Officer"):
+				if not frappe.db.exists("Has Role", {"parent": uid, "parenttype": "User", "role": "Reporting Officer"}):
+					u = frappe.get_doc("User", uid)
+					u.append("roles", {"role": "Reporting Officer"})
+					u.flags.ignore_permissions = True
+					u.save()
+		frappe.db.commit()
+	except Exception as e:
+		frappe.log_error(f"Error ensuring RO roles: {e}")
 
 def cleanup_duplicate_roles():
 	"""

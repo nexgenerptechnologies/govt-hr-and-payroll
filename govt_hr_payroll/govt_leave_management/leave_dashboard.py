@@ -388,6 +388,9 @@ def get_pending_approvals_dashboard():
 		(not emp_id) and bool(roles & (dh_roles | {"Govt HR Admin", "Drawing and Disbursing Officer", "Dealing Assistant", "Pay and Accounts Officer"}))
 	)
 	can_approve_anything = bool(has_full_access or is_approver or is_leave_dh or is_claims_dh or is_tour_dh or is_payroll_dh)
+	if not can_approve_anything and emp_id:
+		if frappe.db.exists("Govt Employee", {"reports_to": emp_id}) or frappe.db.exists("Govt Employee", {"tour_controlling_officer": emp_id}):
+			can_approve_anything = True
 
 	pending_approvals = []
 	my_applications = []
@@ -490,7 +493,7 @@ def get_pending_approvals_dashboard():
 			action_needed = ""
 
 			if state in ("Applied", "Scrutinized"):
-				if is_admin or (is_ro and emp_id and row.reports_to == emp_id):
+				if is_admin or (emp_id and row.reports_to == emp_id):
 					needs_my_action = True
 					action_needed = "Pending RO Recommendation"
 			elif state in ("Recommended", "Recommended by RO"):

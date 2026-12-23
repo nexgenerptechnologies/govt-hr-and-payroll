@@ -116,13 +116,12 @@
    "options": "Email"
   },
   {
-   "default": "Employee",
-   "description": "Assigns portal role & module access automatically on Save",
+   "description": "Assigns portal role & module access automatically on Save when changed",
    "fieldname": "portal_role",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Portal Role / Responsibility",
-   "options": "Employee\nReporting Officer\nDealing Hand - Leave Management\nDealing Hand - Payroll\nDealing Hand - Income Tax\nDealing Hand - Claims & Reimbursement\nDealing Hand - Tour TA DA\nAdmin"
+   "options": "\nEmployee\nReporting Officer\nDealing Hand - Leave Management\nDealing Hand - Payroll\nDealing Hand - Income Tax\nDealing Hand - Claims & Reimbursement\nDealing Hand - Tour TA DA\nAdmin"
   },
   {
    "fieldname": "first_name",
