@@ -11,6 +11,17 @@ frappe.ui.form.on("CCS Leave Application", {
 		frm.trigger("disable_readonly_link_clicks");
 	},
 
+	before_workflow_action(frm) {
+		if (frm.selected_workflow_action === "Return to Employee") {
+			const remarks = (frm.doc.sanctioning_authority_remarks || "").trim();
+			if (!remarks) {
+				frm.scroll_to_field("sanctioning_authority_remarks");
+				frappe.validated = false;
+				frappe.throw(__("Please enter your return reason in 'Approver / Return Comments' before returning this leave application to the employee."));
+			}
+		}
+	},
+
 	disable_readonly_link_clicks(frm) {
 		if (!document.getElementById("ccs-leave-ro-link-style")) {
 			const st = document.createElement("style");
