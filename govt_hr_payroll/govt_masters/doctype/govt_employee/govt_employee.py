@@ -275,9 +275,8 @@ def create_operator_user(email, full_name, portal_role, password=None):
 	if not target_roles:
 		frappe.throw(frappe._("Invalid operator role selected."))
 
-	if frappe.db.exists("User", email):
-		user_doc = frappe.get_doc("User", email)
-	else:
+	is_new_user = not frappe.db.exists("User", email)
+	if is_new_user:
 		parts = full_name.split(None, 1)
 		user_doc = frappe.new_doc("User")
 		user_doc.email = email
@@ -286,12 +285,18 @@ def create_operator_user(email, full_name, portal_role, password=None):
 		user_doc.user_type = "System User"
 		user_doc.send_welcome_email = 0
 		user_doc.enabled = 1
-		user_doc.flags.ignore_permissions = True
-		user_doc.insert()
+	else:
+		user_doc = frappe.get_doc("User", email)
 
 	existing_roles = {r.role for r in user_doc.get("roles", [])}
 	for r in target_roles:
-		if r not in existing_roles and frappe.db.exists("Role", r):
+		if not frappe.db.exists("Role", r):
+			role_doc = frappe.new_doc("Role")
+			role_doc.role_name = r
+			role_doc.desk_access = 1
+			role_doc.flags.ignore_permissions = True
+			role_doc.insert()
+		if r not in existing_roles:
 			user_doc.append("roles", {"role": r})
 
 	dh_module_map = {
@@ -320,7 +325,10 @@ def create_operator_user(email, full_name, portal_role, password=None):
 		user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module not in all_govt_modules])
 
 	user_doc.flags.ignore_permissions = True
-	user_doc.save()
+	if is_new_user:
+		user_doc.insert()
+	else:
+		user_doc.save()
 
 	if password and password.strip():
 		from frappe.utils.password import update_password
