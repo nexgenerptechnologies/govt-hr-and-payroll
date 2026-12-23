@@ -113,6 +113,13 @@ class CCSLeaveApplication(Document):
 						title=_("Admin Approval Required")
 					)
 
+		# Mandatory comments when returning leave to employee
+		if action == "Return to Employee" and not (getattr(self, "sanctioning_authority_remarks", None) or "").strip():
+			frappe.throw(
+				_("Please enter your comments in 'Approver / Return Comments' (and click Save) before returning this leave application to the employee."),
+				title=_("Return Comments Required")
+			)
+
 		# 5. Stamp Approval Audit Trail (Date, Time & Officer Name)
 		actor_name = (
 			frappe.db.get_value("Govt Employee", {"user_id": user}, "employee_name")
@@ -144,25 +151,40 @@ class CCSLeaveApplication(Document):
 		if user == "Administrator":
 			return
 
-		user_roles = set(frappe.get_roles(user))
-		if user_roles & {"System Manager", "Govt HR Admin"}:
-			return
-
 		applicant_user = frappe.db.get_value("Govt Employee", self.employee, "user_id") or self.owner
 		user_emp = frappe.db.get_value("Govt Employee", {"user_id": user}, "name")
+		old_doc = self.get_doc_before_save()
+		if not old_doc:
+			return
+
+		protected_fields = [
+			"leave_type", "from_date", "to_date", "total_days",
+			"half_day", "half_day_date", "half_day_session",
+			"prefix_holidays", "prefix_from_date", "prefix_to_date",
+			"suffix_holidays", "suffix_from_date", "suffix_to_date",
+			"reason_for_leave", "permission_to_leave_station", "station_leave_address",
+			"is_ltc_availed", "ltc_block_year", "is_leave_encashment_sought", "encashment_days",
+			"medical_certificate_attached", "medical_certificate_file",
+		]
 
 		# If current user is the applicant
 		if user == applicant_user or (user_emp and user_emp == self.employee):
-			old_doc = self.get_doc_before_save()
-			if old_doc and getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Recommended by RO", "Verified by Dealing Hand", "Sanctioned", "Sanctioned by Competent Authority"]:
-				# If status is not moving back to "Returned to Employee"
+			if getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Recommended by RO", "Verified by Dealing Hand", "Sanctioned", "Sanctioned by Competent Authority"]:
 				if getattr(self, "status", None) != "Returned to Employee":
-					for field in ["leave_type", "from_date", "to_date", "total_days", "half_day", "half_day_date", "half_day_session"]:
+					for field in protected_fields:
 						if getattr(self, field, None) != getattr(old_doc, field, None):
 							frappe.throw(
 								_("Your leave application is already submitted and under official scrutiny ({0}). Under Central Civil Services rules, you cannot amend or edit dates/details while pending. If modifications are needed, request your Reporting Officer to return it to you.").format(old_doc.status),
 								title=_("Application Locked")
 							)
+		else:
+			# Neither RO, Dealing Hand, nor Admin may amend an employee's leave details; they may only add comments or return it
+			for field in protected_fields:
+				if getattr(self, field, None) != getattr(old_doc, field, None):
+					frappe.throw(
+						_("Approving authorities (RO, Dealing Hand, and Admin) cannot amend an employee's leave details. Please enter your comments in 'Approver / Return Comments' and click Actions -> Return to Employee."),
+						title=_("Modification Not Allowed")
+					)
 
 	def set_employee_hierarchy_details(self):
 		if self.employee:

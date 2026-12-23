@@ -82,17 +82,42 @@
  "public": 1,
  "restrict_to_domain": "",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "Workspace Manager"},
-  {"role": "Govt HR Admin"},
-  {"role": "Drawing and Disbursing Officer"},
-  {"role": "Section Officer"},
-  {"role": "Reporting Officer"},
-  {"role": "Competent Authority"},
-  {"role": "Controlling Officer"},
-  {"role": "Dealing Assistant"},
-  {"role": "Govt Employee"},
-  {"role": "Employee Master"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Workspace Manager"
+  },
+  {
+   "role": "Govt HR Admin"
+  },
+  {
+   "role": "Drawing and Disbursing Officer"
+  },
+  {
+   "role": "Section Officer"
+  },
+  {
+   "role": "Reporting Officer"
+  },
+  {
+   "role": "Competent Authority"
+  },
+  {
+   "role": "Controlling Officer"
+  },
+  {
+   "role": "Dealing Assistant"
+  },
+  {
+   "role": "Govt Employee"
+  },
+  {
+   "role": "Employee Master"
+  },
+  {
+   "role": "Dealing Hand - Leave Management"
+  }
  ],
  "sequence_id": 4.0,
  "shortcuts": [

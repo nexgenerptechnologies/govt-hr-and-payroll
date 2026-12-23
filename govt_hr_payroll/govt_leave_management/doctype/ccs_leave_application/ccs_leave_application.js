@@ -124,13 +124,17 @@ frappe.ui.form.on("CCS Leave Application", {
 				}
 			} else if (frappe.session.user !== "Administrator") {
 				const is_admin_role = frappe.user.has_role("System Manager") || frappe.user.has_role("Govt HR Admin");
-				// Admin has full rights to edit; Reporting Officer and Dealing Hand cannot modify employee dates
-				if (!frm.is_new() && !is_admin_role) {
+				// Neither RO, Dealing Hand, nor Admin may amend employee's leave details; only Approver / Return Comments is editable
+				if (!frm.is_new()) {
 					const leave_detail_fields = [
 						"employee", "office_unit", "leave_type", "from_date", "to_date",
 						"half_day", "half_day_date", "half_day_session",
-						"reason_for_leave", "prefix_from_date", "prefix_to_date",
-						"suffix_from_date", "suffix_to_date", "address_during_leave", "contact_number"
+						"prefix_holidays", "prefix_from_date", "prefix_to_date",
+						"suffix_holidays", "suffix_from_date", "suffix_to_date",
+						"reason_for_leave", "permission_to_leave_station", "station_leave_address",
+						"is_ltc_availed", "ltc_block_year", "is_leave_encashment_sought", "encashment_days",
+						"medical_certificate_attached", "medical_certificate_file",
+						"address_during_leave", "contact_number"
 					];
 					leave_detail_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
 					frm.trigger("disable_readonly_link_clicks");

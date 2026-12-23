@@ -92,14 +92,31 @@
  "parent_page": "",
  "public": 1,
  "restrict_to_domain": "",
-  "roles": [
-  {"role": "System Manager"},
-  {"role": "Workspace Manager"},
-  {"role": "Govt HR Admin"},
-  {"role": "Drawing and Disbursing Officer"},
-  {"role": "Section Officer"},
-  {"role": "Dealing Assistant"},
-  {"role": "Pay and Accounts Officer"}
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Workspace Manager"
+  },
+  {
+   "role": "Govt HR Admin"
+  },
+  {
+   "role": "Drawing and Disbursing Officer"
+  },
+  {
+   "role": "Section Officer"
+  },
+  {
+   "role": "Dealing Assistant"
+  },
+  {
+   "role": "Pay and Accounts Officer"
+  },
+  {
+   "role": "Dealing Hand - Payroll"
+  }
  ],
  "sequence_id": 2.0,
  "shortcuts": [

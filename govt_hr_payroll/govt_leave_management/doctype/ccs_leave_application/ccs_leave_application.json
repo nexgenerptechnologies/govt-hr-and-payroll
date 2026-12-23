@@ -327,7 +327,7 @@
   {
    "fieldname": "sanctioning_authority_remarks",
    "fieldtype": "Small Text",
-   "label": "Competent Authority Sanction Remarks"
+   "label": "Approver / Return Comments"
   },
   {
    "collapsible": 1,
