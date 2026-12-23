@@ -250,28 +250,28 @@
    "fieldname": "leave_dealing_hand",
    "fieldtype": "Link",
    "label": "Leave Dealing Hand",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "description": "Admin who sanctions/rejects Leave (optional: leave blank if common office Admin approves)",
    "fieldname": "leave_admin",
    "fieldtype": "Link",
    "label": "Leave Admin (Approving Authority)",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "description": "Dealing Hand who scrutinizes CEA & CGHS Medical Claims",
    "fieldname": "claims_dealing_hand",
    "fieldtype": "Link",
    "label": "Claims Dealing Hand (CEA / CGHS)",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "description": "DDO / Authority who sanctions CEA & CGHS Medical Claims",
    "fieldname": "claims_approver",
    "fieldtype": "Link",
    "label": "Claims Sanctioning Authority (DDO)",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "fieldname": "column_break_hierarchy",
@@ -282,7 +282,7 @@
    "fieldname": "tour_dealing_hand",
    "fieldtype": "Link",
    "label": "Tour TA/DA Dealing Hand",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "description": "Controlling Officer who approves Tour Movement Order & countersigns TA/DA",
@@ -296,7 +296,7 @@
    "fieldname": "tour_sanctioning_authority",
    "fieldtype": "Link",
    "label": "Tour Sanctioning Authority (DDO)",
-   "options": "Govt Employee"
+   "options": "User"
   },
   {
    "collapsible": 1,

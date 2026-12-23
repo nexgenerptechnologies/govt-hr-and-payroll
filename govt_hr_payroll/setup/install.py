@@ -1574,10 +1574,12 @@ a[href*="do-part" i] .sidebar-item-icon {
 	function renderPendingApprovals(res) {
 		if (!approvalsBox || !res) return;
 		const esc = (s) => frappe.utils.escape_html(String(s || ''));
-		if (res.is_pure_dealing_hand) {
+		if (res.is_non_employee || res.is_pure_dealing_hand) {
 			if (grid) grid.style.display = 'none';
 			const hdr = root_element.querySelector('.govt-ehrms-controls, .govt-ehrms-header');
 			if (hdr) hdr.style.display = 'none';
+		}
+		if (res.is_pure_dealing_hand) {
 			const dhRoles = res.dh_roles || [];
 			const allowedWords = [];
 			if (dhRoles.includes('Dealing Hand - Leave Management')) allowedWords.push('leave', 'do part ii');

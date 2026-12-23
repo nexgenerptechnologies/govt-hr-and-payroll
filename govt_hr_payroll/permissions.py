@@ -85,18 +85,19 @@ def get_leave_application_permission_query_conditions(user=None):
 		escaped_emp = frappe.db.escape(emp_id)
 		conditions.append(f"`tabCCS Leave Application`.`employee` = {escaped_emp}")
 		conditions.append(f"`tabCCS Leave Application`.`reports_to` = {escaped_emp}")
-		if roles & {"Dealing Hand - Leave Management", "Dealing Assistant"}:
-			dh_cond = f"(COALESCE(`tabCCS Leave Application`.`dealing_hand`, '') = '' OR `tabCCS Leave Application`.`dealing_hand` = {escaped_emp})"
-			conditions.append(
-				f"({dh_cond} AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
-				f"('Recommended', 'Recommended by RO', 'Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected'))"
-			)
-		if "Govt HR Admin" in roles:
-			adm_cond = f"(COALESCE(`tabCCS Leave Application`.`leave_admin`, '') = '' OR `tabCCS Leave Application`.`leave_admin` = {escaped_emp})"
-			conditions.append(
-				f"({adm_cond} AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
-				f"('Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected', 'Returned to Employee'))"
-			)
+
+	if roles & {"Dealing Hand - Leave Management", "Dealing Assistant"}:
+		dh_cond = f"(COALESCE(`tabCCS Leave Application`.`dealing_hand`, '') = '' OR `tabCCS Leave Application`.`dealing_hand` = {escaped_user})"
+		conditions.append(
+			f"({dh_cond} AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
+			f"('Recommended', 'Recommended by RO', 'Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected'))"
+		)
+	if "Govt HR Admin" in roles:
+		adm_cond = f"(COALESCE(`tabCCS Leave Application`.`leave_admin`, '') = '' OR `tabCCS Leave Application`.`leave_admin` = {escaped_user})"
+		conditions.append(
+			f"({adm_cond} AND COALESCE(`tabCCS Leave Application`.`workflow_state`, '') IN "
+			f"('Verified by Dealing Hand', 'Sanctioned', 'Sanctioned by Competent Authority', 'Rejected', 'Returned to Employee'))"
+		)
 
 	return "(" + " OR ".join(conditions) + ")"
 
@@ -122,7 +123,7 @@ def has_leave_application_permission(doc, ptype="read", user=None):
 		"Rejected",
 	):
 		dh = getattr(doc, "dealing_hand", None)
-		if not dh or (emp_id and dh == emp_id):
+		if not dh or dh == user:
 			return True
 
 	if "Govt HR Admin" in roles and state in (
@@ -133,7 +134,7 @@ def has_leave_application_permission(doc, ptype="read", user=None):
 		"Returned to Employee",
 	):
 		adm = getattr(doc, "leave_admin", None)
-		if not adm or (emp_id and adm == emp_id):
+		if not adm or adm == user:
 			return True
 
 	return False
@@ -182,10 +183,14 @@ def _stage_claim_query_condition(doctype, user, role_state_map):
 		if role in roles:
 			allowed_states = cfg["states"]
 			field = cfg.get("field")
+			match_type = cfg.get("match", "user")
 			states_sql = ", ".join(frappe.db.escape(s) for s in allowed_states)
 			cond = f"COALESCE(`tab{doctype}`.`workflow_state`, '') IN ({states_sql})"
-			if field and emp_id:
-				cond = f"({cond} AND (COALESCE(`tab{doctype}`.`{field}`, '') = '' OR `tab{doctype}`.`{field}` = {escaped_emp}))"
+			if field:
+				if match_type == "user":
+					cond = f"({cond} AND (COALESCE(`tab{doctype}`.`{field}`, '') = '' OR `tab{doctype}`.`{field}` = {escaped_user}))"
+				elif emp_id:
+					cond = f"({cond} AND (COALESCE(`tab{doctype}`.`{field}`, '') = '' OR `tab{doctype}`.`{field}` = {frappe.db.escape(emp_id)}))"
 			conditions.append(cond)
 
 	return "(" + " OR ".join(conditions) + ")"
@@ -203,24 +208,29 @@ def _has_stage_claim_permission(doc, user, role_state_map):
 	for role, cfg in role_state_map.items():
 		if role in roles and state in cfg["states"]:
 			field = cfg.get("field")
+			match_type = cfg.get("match", "user")
 			assigned = getattr(doc, field, None) if field else None
-			if not assigned or (emp_id and assigned == emp_id):
+			if not assigned:
+				return True
+			if match_type == "user" and assigned == user:
+				return True
+			if match_type == "emp" and emp_id and assigned == emp_id:
 				return True
 
 	return False
 
 
 _DA_DDO_CLAIM_STAGE_MAP = {
-	"Dealing Assistant": {"states": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand"},
-	"Dealing Hand - Claims & Reimbursement": {"states": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand"},
-	"Drawing and Disbursing Officer": {"states": ("Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "sanctioning_authority"},
+	"Dealing Assistant": {"states": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand", "match": "user"},
+	"Dealing Hand - Claims & Reimbursement": {"states": ("Under Verification", "Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand", "match": "user"},
+	"Drawing and Disbursing Officer": {"states": ("Scrutinized by Office", "Sanctioned for Payment", "Rejected"), "field": "sanctioning_authority", "match": "user"},
 }
 
 _TADA_STAGE_MAP = {
-	"Dealing Assistant": {"states": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand"},
-	"Dealing Hand - Tour TA DA": {"states": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand"},
-	"Controlling Officer": {"states": ("Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "controlling_officer"},
-	"Drawing and Disbursing Officer": {"states": ("Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "sanctioning_authority"},
+	"Dealing Assistant": {"states": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand", "match": "user"},
+	"Dealing Hand - Tour TA DA": {"states": ("Under Verification", "Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "dealing_hand", "match": "user"},
+	"Controlling Officer": {"states": ("Scrutinized by Office", "Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "controlling_officer", "match": "emp"},
+	"Drawing and Disbursing Officer": {"states": ("Countersigned by Controlling Officer", "Sanctioned for Payment", "Rejected"), "field": "sanctioning_authority", "match": "user"},
 }
 
 

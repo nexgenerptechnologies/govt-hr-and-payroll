@@ -127,7 +127,7 @@
    "fieldname": "dealing_hand",
    "fieldtype": "Link",
    "label": "Leave Dealing Hand",
-   "options": "Govt Employee",
+   "options": "User",
    "read_only": 1,
    "description": "Dealing Hand checking leave & forwarding to Admin"
   },
@@ -136,7 +136,7 @@
    "fieldname": "leave_admin",
    "fieldtype": "Link",
    "label": "Leave Admin (Approving Authority)",
-   "options": "Govt Employee",
+   "options": "User",
    "read_only": 1,
    "description": "Leave blank if common office Admin approves"
   },

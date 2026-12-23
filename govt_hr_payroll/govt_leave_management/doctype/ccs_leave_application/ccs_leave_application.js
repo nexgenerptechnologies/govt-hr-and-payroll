@@ -201,9 +201,9 @@ frappe.ui.form.on("CCS Leave Application", {
 		}
 
 		if (frm.doc.dealing_hand) {
-			frappe.db.get_value("Govt Employee", frm.doc.dealing_hand, ["employee_name", "designation"], function(r) {
-				if (r && r.employee_name) {
-					frm.set_df_property("dealing_hand", "description", `<b>Dealing Hand:</b> ${r.employee_name} (${r.designation || 'Staff'})`);
+			frappe.db.get_value("User", frm.doc.dealing_hand, "full_name", function(r) {
+				if (r && r.full_name) {
+					frm.set_df_property("dealing_hand", "description", `<b>Dealing Hand:</b> ${r.full_name}`);
 				}
 			});
 		} else {
@@ -211,9 +211,9 @@ frappe.ui.form.on("CCS Leave Application", {
 		}
 
 		if (frm.doc.leave_admin) {
-			frappe.db.get_value("Govt Employee", frm.doc.leave_admin, ["employee_name", "designation"], function(r) {
-				if (r && r.employee_name) {
-					frm.set_df_property("leave_admin", "description", `<b>Leave Admin:</b> ${r.employee_name} (${r.designation || 'Admin'})`);
+			frappe.db.get_value("User", frm.doc.leave_admin, "full_name", function(r) {
+				if (r && r.full_name) {
+					frm.set_df_property("leave_admin", "description", `<b>Leave Admin:</b> ${r.full_name}`);
 				}
 			});
 		} else {
@@ -226,7 +226,8 @@ frappe.ui.form.on("CCS Leave Application", {
 			frappe.db.get_value("Govt Employee", frm.doc.employee, ["gender", "employee_name", "designation", "office_unit", "reports_to", "leave_dealing_hand", "leave_admin", "leave_approver"], function (r) {
 				if (r) {
 					frm.doc.__emp_gender = r.gender;
-					const ids = [frm.doc.employee, r.reports_to, r.leave_dealing_hand, r.leave_admin].filter(Boolean);
+					const empIds = [frm.doc.employee, r.reports_to].filter(Boolean);
+					const userIds = [r.leave_dealing_hand, r.leave_admin].filter(Boolean);
 					const applyValues = () => {
 						if (r.employee_name) frm.set_value("employee_name", r.employee_name);
 						if (r.designation) frm.set_value("designation", r.designation);
@@ -242,22 +243,31 @@ frappe.ui.form.on("CCS Leave Application", {
 						}
 					};
 
-					if (ids.length) {
-						frappe.db.get_list("Govt Employee", {
-							filters: { name: ["in", ids] },
-							fields: ["name", "employee_name"],
-							limit: 10
-						}).then((rows) => {
-							(rows || []).forEach((row) => {
-								if (frappe.utils && frappe.utils.add_link_title) {
-									frappe.utils.add_link_title("Govt Employee", row.name, row.employee_name);
-								}
-							});
-							applyValues();
-						}).catch(applyValues);
-					} else {
-						applyValues();
-					}
+					const p1 = empIds.length ? frappe.db.get_list("Govt Employee", {
+						filters: { name: ["in", empIds] },
+						fields: ["name", "employee_name"],
+						limit: 10
+					}).then((rows) => {
+						(rows || []).forEach((row) => {
+							if (frappe.utils && frappe.utils.add_link_title) {
+								frappe.utils.add_link_title("Govt Employee", row.name, row.employee_name);
+							}
+						});
+					}) : Promise.resolve();
+
+					const p2 = userIds.length ? frappe.db.get_list("User", {
+						filters: { name: ["in", userIds] },
+						fields: ["name", "full_name"],
+						limit: 10
+					}).then((rows) => {
+						(rows || []).forEach((row) => {
+							if (frappe.utils && frappe.utils.add_link_title) {
+								frappe.utils.add_link_title("User", row.name, row.full_name);
+							}
+						});
+					}) : Promise.resolve();
+
+					Promise.all([p1, p2]).then(applyValues).catch(applyValues);
 				}
 			});
 		}

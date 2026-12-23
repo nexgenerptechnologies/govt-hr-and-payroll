@@ -10,6 +10,37 @@ frappe.ui.form.on("Govt Employee", {
 				frappe.set_route("List", "Govt Pay Bill");
 			}, __("Payroll"));
 		}
+		if (frappe.session.user === "Administrator" || frappe.user.has_role("System Manager") || frappe.user.has_role("Govt HR Admin")) {
+			frm.add_custom_button(__("Create Dealing Hand / Admin Login"), function() {
+				frappe.prompt([
+					{ fieldname: "full_name", fieldtype: "Data", label: __("Full Name"), reqd: 1 },
+					{ fieldname: "email", fieldtype: "Data", label: __("Login Email"), options: "Email", reqd: 1 },
+					{
+						fieldname: "portal_role",
+						fieldtype: "Select",
+						label: __("Role"),
+						options: "Dealing Hand - Leave Management\nDealing Hand - Payroll\nDealing Hand - Income Tax\nDealing Hand - Claims & Reimbursement\nDealing Hand - Tour TA DA\nAdmin\nDDO",
+						reqd: 1
+					},
+					{ fieldname: "password", fieldtype: "Password", label: __("Set Password"), reqd: 1 }
+				], function(vals) {
+					frappe.call({
+						method: "govt_hr_payroll.govt_masters.doctype.govt_employee.govt_employee.create_operator_user",
+						args: vals,
+						freeze: true,
+						callback: function(r) {
+							if (r && r.message) {
+								frappe.msgprint({
+									title: __("Login Created"),
+									indicator: "green",
+									message: __("User <b>{0}</b> ({1}) created with role <b>{2}</b>. You can now select them in Employee Master.", [r.message.full_name, r.message.user, r.message.role])
+								});
+							}
+						}
+					});
+				}, __("Create Dealing Hand / Admin Login (Non-Employee)"), __("Create Login"));
+			}, __("Actions"));
+		}
 	},
 
 	reports_to(frm) {
@@ -21,23 +52,37 @@ frappe.ui.form.on("Govt Employee", {
 	},
 
 	setup_hierarchy_queries(frm) {
-		const role_filters = {
+		const emp_role_filters = {
 			reports_to: ["Reporting Officer", "Section Officer", "Controlling Officer", "Competent Authority", "Govt HR Admin", "System Manager"],
+			tour_controlling_officer: ["Controlling Officer", "Competent Authority", "Govt HR Admin"]
+		};
+		Object.keys(emp_role_filters).forEach((fieldname) => {
+			if (frm.fields_dict[fieldname]) {
+				frm.set_query(fieldname, () => ({
+					query: "govt_hr_payroll.govt_masters.doctype.govt_employee.govt_employee.get_employees_by_role",
+					filters: {
+						roles: emp_role_filters[fieldname],
+						exclude_employee: frm.doc.name || ""
+					}
+				}));
+			}
+		});
+
+		const user_role_filters = {
 			leave_dealing_hand: ["Dealing Hand - Leave Management", "Dealing Assistant", "Govt HR Admin"],
 			leave_admin: ["Govt HR Admin", "System Manager"],
 			claims_dealing_hand: ["Dealing Hand - Claims & Reimbursement", "Dealing Assistant", "Govt HR Admin"],
 			claims_approver: ["Drawing and Disbursing Officer", "Govt HR Admin", "System Manager"],
 			tour_dealing_hand: ["Dealing Hand - Tour TA DA", "Dealing Assistant", "Govt HR Admin"],
-			tour_controlling_officer: ["Controlling Officer", "Competent Authority", "Govt HR Admin"],
 			tour_sanctioning_authority: ["Drawing and Disbursing Officer", "Govt HR Admin", "System Manager"]
 		};
-		Object.keys(role_filters).forEach((fieldname) => {
+		Object.keys(user_role_filters).forEach((fieldname) => {
 			if (frm.fields_dict[fieldname]) {
 				frm.set_query(fieldname, () => ({
-					query: "govt_hr_payroll.govt_masters.doctype.govt_employee.govt_employee.get_employees_by_role",
+					query: "govt_hr_payroll.govt_masters.doctype.govt_employee.govt_employee.get_users_by_role",
 					filters: {
-						roles: role_filters[fieldname],
-						exclude_employee: frm.doc.name || ""
+						roles: user_role_filters[fieldname],
+						exclude_user: frm.doc.user_id || ""
 					}
 				}));
 			}

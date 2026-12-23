@@ -214,3 +214,117 @@ def get_employees_by_role(doctype, txt, searchfield, start, page_len, filters):
 			"start": cint(start) or 0,
 		},
 	)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_users_by_role(doctype, txt, searchfield, start, page_len, filters):
+	"""Return enabled Desk Users holding any of the given Frappe roles (for non-employee Dealing Hands / Admins)."""
+	filters = filters or {}
+	roles = filters.get("roles") or []
+	exclude_user = filters.get("exclude_user") or ""
+
+	if not roles:
+		return []
+
+	return frappe.db.sql(
+		"""
+		SELECT DISTINCT u.name, u.full_name
+		FROM `tabUser` u
+		INNER JOIN `tabHas Role` hr
+			ON hr.parent = u.name AND hr.parenttype = 'User'
+		WHERE u.enabled = 1
+		  AND u.name NOT IN ('Administrator', 'Guest', %(exclude_user)s)
+		  AND hr.role IN %(roles)s
+		  AND (u.name LIKE %(txt)s OR u.full_name LIKE %(txt)s)
+		ORDER BY u.full_name ASC
+		LIMIT %(page_len)s OFFSET %(start)s
+		""",
+		{
+			"exclude_user": exclude_user,
+			"roles": tuple(roles),
+			"txt": f"%{txt}%",
+			"page_len": cint(page_len) or 20,
+			"start": cint(start) or 0,
+		},
+	)
+
+
+@frappe.whitelist()
+def create_operator_user(email, full_name, portal_role, password=None):
+	"""Create a pure Dealing Hand or Admin User login without creating a Govt Employee record."""
+	sess_roles = set(frappe.get_roles(frappe.session.user))
+	if frappe.session.user != "Administrator" and not (sess_roles & {"System Manager", "Govt HR Admin"}):
+		frappe.throw(frappe._("Only Administrator or Govt HR Admin can create Dealing Hand / Admin logins."))
+
+	email = (email or "").strip().lower()
+	full_name = (full_name or "").strip()
+	if not email or not full_name or not portal_role:
+		frappe.throw(frappe._("Full Name, Email, and Role are required."))
+
+	role_map = {
+		"Dealing Hand - Leave Management": ["Desk User", "Dealing Hand - Leave Management"],
+		"Dealing Hand - Payroll": ["Desk User", "Dealing Hand - Payroll"],
+		"Dealing Hand - Income Tax": ["Desk User", "Dealing Hand - Income Tax"],
+		"Dealing Hand - Claims & Reimbursement": ["Desk User", "Dealing Hand - Claims & Reimbursement"],
+		"Dealing Hand - Tour TA DA": ["Desk User", "Dealing Hand - Tour TA DA"],
+		"Admin": ["Desk User", "Govt HR Admin"],
+		"DDO": ["Desk User", "Drawing and Disbursing Officer"],
+	}
+	target_roles = role_map.get(portal_role)
+	if not target_roles:
+		frappe.throw(frappe._("Invalid operator role selected."))
+
+	if frappe.db.exists("User", email):
+		user_doc = frappe.get_doc("User", email)
+	else:
+		parts = full_name.split(None, 1)
+		user_doc = frappe.new_doc("User")
+		user_doc.email = email
+		user_doc.first_name = parts[0]
+		user_doc.last_name = parts[1] if len(parts) > 1 else ""
+		user_doc.user_type = "System User"
+		user_doc.send_welcome_email = 0
+		user_doc.enabled = 1
+		user_doc.flags.ignore_permissions = True
+		user_doc.insert()
+
+	existing_roles = {r.role for r in user_doc.get("roles", [])}
+	for r in target_roles:
+		if r not in existing_roles and frappe.db.exists("Role", r):
+			user_doc.append("roles", {"role": r})
+
+	dh_module_map = {
+		"Dealing Hand - Leave Management": "Govt Leave Management",
+		"Dealing Hand - Payroll": "Govt Payroll",
+		"Dealing Hand - Income Tax": "Govt Income Tax",
+		"Dealing Hand - Claims & Reimbursement": "Govt Claims",
+		"Dealing Hand - Tour TA DA": "Govt Tour TA DA",
+	}
+	all_govt_modules = {
+		"Govt Leave Management",
+		"Govt Payroll",
+		"Govt Income Tax",
+		"Govt Claims",
+		"Govt Tour TA DA",
+	}
+	if portal_role in dh_module_map:
+		allowed_mod = dh_module_map[portal_role]
+		other_govt = sorted(all_govt_modules - {allowed_mod})
+		user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module != allowed_mod])
+		cur_blocked = {b.module for b in user_doc.get("block_modules", [])}
+		for m in other_govt:
+			if m not in cur_blocked:
+				user_doc.append("block_modules", {"module": m})
+	else:
+		user_doc.set("block_modules", [b for b in user_doc.get("block_modules", []) if b.module not in all_govt_modules])
+
+	user_doc.flags.ignore_permissions = True
+	user_doc.save()
+
+	if password and password.strip():
+		from frappe.utils.password import update_password
+		update_password(user_doc.name, password.strip())
+
+	frappe.db.commit()
+	return {"user": user_doc.name, "full_name": user_doc.full_name, "role": portal_role}

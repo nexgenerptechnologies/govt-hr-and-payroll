@@ -384,6 +384,9 @@ def get_pending_approvals_dashboard():
 	is_pure_dh = bool(roles & dh_roles) and not bool(
 		roles & {"Administrator", "System Manager", "Govt HR Admin", "Drawing and Disbursing Officer", "Govt Employee", "Employee Master"}
 	)
+	is_non_employee = is_pure_dh or (
+		(not emp_id) and bool(roles & (dh_roles | {"Govt HR Admin", "Drawing and Disbursing Officer", "Dealing Assistant", "Pay and Accounts Officer"}))
+	)
 	can_approve_anything = bool(has_full_access or is_approver or is_leave_dh or is_claims_dh or is_tour_dh or is_payroll_dh)
 
 	pending_approvals = []
@@ -422,9 +425,9 @@ def get_pending_approvals_dashboard():
 					is_own
 					or is_admin
 					or (emp_id and row.reports_to == emp_id)
-					or (emp_id and getattr(row, "dealing_hand", None) == emp_id)
+					or (getattr(row, "dealing_hand", None) == user)
 					or (not getattr(row, "dealing_hand", None) and is_leave_dh)
-					or (emp_id and getattr(row, "leave_admin", None) == emp_id)
+					or (getattr(row, "leave_admin", None) == user)
 					or (not getattr(row, "leave_admin", None) and is_govt_admin)
 				)
 				if in_chain:
@@ -453,13 +456,13 @@ def get_pending_approvals_dashboard():
 					pending_with_name = frappe.db.get_value("Govt Employee", row.reports_to, "employee_name") if row.reports_to else "Reporting Officer"
 				elif state in ("Recommended", "Recommended by RO"):
 					pending_with_name = (
-						frappe.db.get_value("Govt Employee", row.dealing_hand, "employee_name")
+						frappe.db.get_value("User", row.dealing_hand, "full_name")
 						if getattr(row, "dealing_hand", None)
 						else "Dealing Hand (Leave Management)"
 					)
 				elif state == "Verified by Dealing Hand":
 					pending_with_name = (
-						frappe.db.get_value("Govt Employee", row.leave_admin, "employee_name")
+						frappe.db.get_value("User", row.leave_admin, "full_name")
 						if getattr(row, "leave_admin", None)
 						else "Admin"
 					)
@@ -492,12 +495,12 @@ def get_pending_approvals_dashboard():
 					action_needed = "Pending RO Recommendation"
 			elif state in ("Recommended", "Recommended by RO"):
 				dh_assigned = getattr(row, "dealing_hand", None)
-				if is_admin or (emp_id and dh_assigned == emp_id) or (not dh_assigned and is_leave_dh):
+				if is_admin or (dh_assigned and dh_assigned == user) or (not dh_assigned and is_leave_dh):
 					needs_my_action = True
 					action_needed = "Pending Dealing Hand Verification"
 			elif state == "Verified by Dealing Hand":
 				adm_assigned = getattr(row, "leave_admin", None)
-				if is_admin or (emp_id and adm_assigned == emp_id) or (not adm_assigned and is_govt_admin):
+				if is_admin or (adm_assigned and adm_assigned == user) or (not adm_assigned and is_govt_admin):
 					needs_my_action = True
 					action_needed = "Pending Admin Approval"
 
@@ -842,12 +845,13 @@ def get_pending_approvals_dashboard():
 
 	recent_completed.sort(key=lambda x: x.get("_sort", ""), reverse=True)
 	recent_completed = recent_completed[:10]
-	if is_pure_dh:
+	if is_non_employee:
 		my_applications = []
 	counts["total"] = len(pending_approvals)
 	return {
 		"is_approver": can_approve_anything,
 		"is_pure_dealing_hand": is_pure_dh,
+		"is_non_employee": is_non_employee,
 		"dh_roles": sorted(roles & dh_roles),
 		"user_emp": emp_id,
 		"counts": counts,

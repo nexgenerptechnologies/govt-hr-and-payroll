@@ -201,7 +201,7 @@
    "fieldname": "dealing_hand",
    "fieldtype": "Link",
    "label": "Claims Dealing Hand",
-   "options": "Govt Employee",
+   "options": "User",
    "fetch_from": "employee.claims_dealing_hand",
    "read_only": 1
   },
@@ -209,7 +209,7 @@
    "fieldname": "sanctioning_authority",
    "fieldtype": "Link",
    "label": "Claims Sanctioning Authority (DDO)",
-   "options": "Govt Employee",
+   "options": "User",
    "fetch_from": "employee.claims_approver",
    "read_only": 1
   }

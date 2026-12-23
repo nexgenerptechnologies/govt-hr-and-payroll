@@ -84,8 +84,8 @@ class CCSLeaveApplication(Document):
 			user_roles = set(frappe.get_roles(user))
 			if "System Manager" not in user_roles:
 				if getattr(self, "dealing_hand", None):
-					if not user_emp or user_emp != self.dealing_hand:
-						dh_name = frappe.db.get_value("Govt Employee", self.dealing_hand, "employee_name") or self.dealing_hand
+					if user != self.dealing_hand:
+						dh_name = frappe.db.get_value("User", self.dealing_hand, "full_name") or self.dealing_hand
 						frappe.throw(
 							_("Only the designated Leave Dealing Hand ({0}) is authorized to verify and forward this leave application.").format(dh_name),
 							title=_("Unauthorized Dealing Hand")
@@ -101,8 +101,8 @@ class CCSLeaveApplication(Document):
 			user_roles = set(frappe.get_roles(user))
 			if "System Manager" not in user_roles:
 				if getattr(self, "leave_admin", None):
-					if not user_emp or user_emp != self.leave_admin:
-						adm_name = frappe.db.get_value("Govt Employee", self.leave_admin, "employee_name") or self.leave_admin
+					if user != self.leave_admin:
+						adm_name = frappe.db.get_value("User", self.leave_admin, "full_name") or self.leave_admin
 						frappe.throw(
 							_("Only the designated Leave Admin ({0}) is authorized to approve or disapprove this leave application.").format(adm_name),
 							title=_("Unauthorized Leave Admin")
