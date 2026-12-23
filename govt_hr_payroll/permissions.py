@@ -40,7 +40,14 @@ def _get_user_context(user=None):
 
 def get_govt_employee_permission_query_conditions(user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
-	if has_full_access:
+	dh_roles = {
+		"Dealing Hand - Leave Management",
+		"Dealing Hand - Payroll",
+		"Dealing Hand - Income Tax",
+		"Dealing Hand - Claims & Reimbursement",
+		"Dealing Hand - Tour TA DA",
+	}
+	if has_full_access or (roles & dh_roles):
 		return ""
 
 	escaped_user = frappe.db.escape(user)
@@ -58,6 +65,16 @@ def get_govt_employee_permission_query_conditions(user=None):
 def has_govt_employee_permission(doc, ptype="read", user=None):
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context(user)
 	if has_full_access:
+		return True
+
+	dh_roles = {
+		"Dealing Hand - Leave Management",
+		"Dealing Hand - Payroll",
+		"Dealing Hand - Income Tax",
+		"Dealing Hand - Claims & Reimbursement",
+		"Dealing Hand - Tour TA DA",
+	}
+	if (roles & dh_roles) and ptype in ("read", "select"):
 		return True
 
 	if doc.user_id == user:

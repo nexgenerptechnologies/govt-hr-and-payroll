@@ -663,6 +663,56 @@
    "share": 1
   },
   {
+   "role": "Dealing Hand - Leave Management",
+   "read": 1,
+   "select": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0
+  },
+  {
+   "role": "Dealing Hand - Payroll",
+   "read": 1,
+   "select": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0
+  },
+  {
+   "role": "Dealing Hand - Income Tax",
+   "read": 1,
+   "select": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0
+  },
+  {
+   "role": "Dealing Hand - Claims & Reimbursement",
+   "read": 1,
+   "select": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0
+  },
+  {
+   "role": "Dealing Hand - Tour TA DA",
+   "read": 1,
+   "select": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0
+  },
+  {
    "role": "Pay and Accounts Officer",
    "read": 1,
    "write": 0,

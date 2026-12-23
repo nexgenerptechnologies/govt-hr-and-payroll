@@ -65,6 +65,23 @@ frappe.ui.form.on("CCS Leave Application", {
 
 	enforce_applicant_restrictions(frm) {
 		if (frm.is_new()) return;
+		if (frappe.session.user !== "Administrator") {
+			const cur_state = frm.doc.workflow_state || frm.doc.status || "";
+			if (cur_state !== "Returned to Employee" || frm.doc.owner !== frappe.session.user) {
+				const leave_detail_fields = [
+					"employee", "office_unit", "leave_type", "from_date", "to_date",
+					"half_day", "half_day_date", "half_day_session",
+					"prefix_holidays", "prefix_from_date", "prefix_to_date",
+					"suffix_holidays", "suffix_from_date", "suffix_to_date",
+					"reason_for_leave", "permission_to_leave_station", "station_leave_address",
+					"is_ltc_availed", "ltc_block_year", "is_leave_encashment_sought", "encashment_days",
+					"medical_certificate_attached", "medical_certificate_file",
+					"address_during_leave", "contact_number"
+				];
+				leave_detail_fields.forEach(f => frm.set_df_property(f, "read_only", 1));
+				frm.trigger("disable_readonly_link_clicks");
+			}
+		}
 
 		frappe.db.get_value("Govt Employee", { "user_id": frappe.session.user }, "name", function(r) {
 			const user_emp = r ? r.name : null;
