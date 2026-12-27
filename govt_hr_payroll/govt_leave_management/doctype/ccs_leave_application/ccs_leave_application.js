@@ -7,6 +7,7 @@ frappe.ui.form.on("CCS Leave Application", {
 		frm.trigger("toggle_half_day_fields");
 		frm.trigger("toggle_mandatory_leave_fields");
 		frm.trigger("show_approver_details");
+		frm.trigger("show_employee_leave_summary");
 		frm.trigger("enforce_applicant_restrictions");
 		frm.trigger("disable_readonly_link_clicks");
 	},
@@ -459,5 +460,54 @@ frappe.ui.form.on("CCS Leave Application", {
 			frm.set_value("suffix_to_date", null);
 		}
 		frm.trigger("toggle_mandatory_leave_fields");
+	},
+
+	show_employee_leave_summary(frm) {
+		if (!frm.doc.employee || frm.is_new()) return;
+		const is_reviewer = frappe.user.has_role([
+			"Reporting Officer",
+			"Dealing Hand - Leave Management",
+			"Dealing Assistant",
+			"Govt HR Admin",
+			"System Manager"
+		]);
+		if (!is_reviewer) return;
+
+		frappe.call({
+			method: "govt_hr_payroll.govt_leave_management.leave_dashboard.get_employee_leave_dashboard",
+			args: { employee: frm.doc.employee },
+			callback(r) {
+				if (!r || !r.message || !r.message.leave_cards) return;
+				const cards = r.message.leave_cards.filter((c) => !c.is_claim);
+				if (!cards.length) return;
+
+				const esc = (s) => frappe.utils.escape_html(String(s || ""));
+				const chips = cards.map((c) => {
+					const isCurrent = frm.doc.leave_type && c.leave_type === frm.doc.leave_type;
+					const border = isCurrent ? `2px solid ${c.color || "#2563eb"}` : "1px solid #cbd5e1";
+					const bg = isCurrent ? "#eff6ff" : "#ffffff";
+					return `<div style="padding:6px 10px;border-radius:8px;border:${border};background:${bg};min-width:120px;">
+						<div style="font-size:11px;font-weight:700;color:#334155;">${esc(c.title)}</div>
+						<div style="font-size:13px;font-weight:800;color:${esc(c.color || "#0f172a")};margin-top:2px;">${esc(c.value)} <span style="font-size:10px;font-weight:600;color:#64748b;">${esc(c.sub_text)}</span></div>
+					</div>`;
+				}).join("");
+
+				const html = `
+					<div id="ccs-emp-leave-summary-banner" style="margin:6px 0 10px 0;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+						<div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">
+							📊 Applicant Leave Balance &amp; Taken Summary — ${esc(frm.doc.employee_name || frm.doc.employee)}
+						</div>
+						<div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div>
+					</div>
+				`;
+
+				const existing = frm.$wrapper.find("#ccs-emp-leave-summary-banner");
+				if (existing.length) {
+					existing.replaceWith(html);
+				} else if (frm.dashboard && frm.dashboard.wrapper) {
+					frm.dashboard.wrapper.append(html);
+				}
+			}
+		});
 	}
 });

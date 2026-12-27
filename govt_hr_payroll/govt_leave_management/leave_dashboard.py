@@ -17,7 +17,10 @@ def get_employee_leave_dashboard(employee=None):
 	- HR Admin / DDO / Dealing Assistant / Section Officer see all active staff.
 	"""
 	user, roles, emp_id, has_full_access, is_approver = _get_user_context()
-	is_restricted_employee = (not has_full_access and not is_approver)
+	is_leave_dh = "Dealing Hand - Leave Management" in roles
+	can_view_all_employees = has_full_access or is_leave_dh
+	is_restricted_employee = (not can_view_all_employees and not is_approver)
+	is_employee = bool(emp_id)
 
 	# 1. Determine Target Employee
 	if is_restricted_employee and emp_id:
@@ -31,9 +34,9 @@ def get_employee_leave_dashboard(employee=None):
 					employee = emp_by_email
 			except Exception:
 				pass
-		if not employee and has_full_access:
+		if not employee and can_view_all_employees:
 			try:
-				first_emp = frappe.get_all("Govt Employee", filters={"status": "Active"}, fields=["employee_id"], limit=1, ignore_permissions=True)
+				first_emp = frappe.get_all("Govt Employee", filters={"status": "Active"}, fields=["employee_id"], order_by="employee_id asc", limit=1, ignore_permissions=True)
 				if first_emp:
 					employee = first_emp[0].employee_id
 			except Exception:
@@ -48,7 +51,7 @@ def get_employee_leave_dashboard(employee=None):
 				fields=["employee_id", "employee_name", "designation", "office_unit"],
 				ignore_permissions=True
 			)
-		elif is_approver and not has_full_access and emp_id:
+		elif is_approver and not can_view_all_employees and emp_id:
 			all_employees = frappe.db.sql(
 				"""
 				SELECT employee_id, employee_name, designation, office_unit
@@ -76,6 +79,7 @@ def get_employee_leave_dashboard(employee=None):
 			"employee": {"employee_id": "EMP-001", "employee_name": "Government Official", "designation": "Staff", "office_unit": "Central Unit", "gender": "Male"},
 			"all_employees": all_employees,
 			"is_restricted_employee": is_restricted_employee,
+			"is_employee": is_employee,
 			"leave_cards": get_default_cards()
 		}
 
@@ -277,31 +281,32 @@ def get_employee_leave_dashboard(employee=None):
 				"can_apply": True
 			})
 
-		cards.append({
-			"id": "cea",
-			"title": "Child Education (CEA)",
-			"leave_type": None,
-			"value": f"₹{int(total_cea):,}" if total_cea > 0 else "₹0",
-			"unit": "",
-			"sub_text": "Sanctioned / Claimed",
-			"color": "#0d9488",              # Teal
-			"icon_type": "academic",
-			"is_claim": True,
-			"doctype": "CEA Claim"
-		})
+		if not (is_leave_dh and not is_employee and not has_full_access):
+			cards.append({
+				"id": "cea",
+				"title": "Child Education (CEA)",
+				"leave_type": None,
+				"value": f"₹{int(total_cea):,}" if total_cea > 0 else "₹0",
+				"unit": "",
+				"sub_text": "Sanctioned / Claimed",
+				"color": "#0d9488",              # Teal
+				"icon_type": "academic",
+				"is_claim": True,
+				"doctype": "CEA Claim"
+			})
 
-		cards.append({
-			"id": "cghs",
-			"title": "Medical Claim (MRC-S)",
-			"leave_type": None,
-			"value": f"₹{int(total_med):,}" if total_med > 0 else "₹0",
-			"unit": "",
-			"sub_text": "Sanctioned / Claimed",
-			"color": "#0284c7",              # Sky Blue
-			"icon_type": "hospital",
-			"is_claim": True,
-			"doctype": "CGHS Medical Claim"
-		})
+			cards.append({
+				"id": "cghs",
+				"title": "Medical Claim (MRC-S)",
+				"leave_type": None,
+				"value": f"₹{int(total_med):,}" if total_med > 0 else "₹0",
+				"unit": "",
+				"sub_text": "Sanctioned / Claimed",
+				"color": "#0284c7",              # Sky Blue
+				"icon_type": "hospital",
+				"is_claim": True,
+				"doctype": "CGHS Medical Claim"
+			})
 
 		return {
 			"employee": {
@@ -313,6 +318,7 @@ def get_employee_leave_dashboard(employee=None):
 			},
 			"all_employees": all_employees,
 			"is_restricted_employee": is_restricted_employee,
+			"is_employee": is_employee,
 			"leave_cards": cards
 		}
 

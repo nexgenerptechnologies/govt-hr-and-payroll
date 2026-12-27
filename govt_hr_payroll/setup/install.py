@@ -1620,6 +1620,9 @@ a[href*="do-part" i] .sidebar-item-icon {
 				const data = r.message;
 				selectedEmp = data.employee ? data.employee.employee_id : null;
 
+				if (applyBtn) {
+					applyBtn.style.display = (data.is_employee === false) ? 'none' : '';
+				}
 				if (badge && data.employee) {
 					badge.textContent = '👤 ' + data.employee.employee_name + ' (' + (data.employee.designation || 'Staff') + ')';
 				}
@@ -1663,11 +1666,13 @@ a[href*="do-part" i] .sidebar-item-icon {
 							const docType = this.getAttribute('data-doctype');
 							if (docType) {
 								frappe.set_route('List', docType);
-							} else if (leaveType) {
+							} else if (leaveType && data.is_employee !== false) {
 								frappe.new_doc('CCS Leave Application', {
 									employee: selectedEmp || '',
 									leave_type: leaveType
 								});
+							} else if (selectedEmp) {
+								frappe.set_route('List', 'CCS Leave Application', { employee: selectedEmp });
 							} else {
 								frappe.set_route('List', 'CCS Leave Application');
 							}
@@ -1682,9 +1687,13 @@ a[href*="do-part" i] .sidebar-item-icon {
 		if (!approvalsBox || !res) return;
 		const esc = (s) => frappe.utils.escape_html(String(s || ''));
 		if (res.is_non_employee || res.is_pure_dealing_hand) {
-			if (grid) grid.style.display = 'none';
-			const hdr = root_element.querySelector('.govt-ehrms-controls, .govt-ehrms-header');
-			if (hdr) hdr.style.display = 'none';
+			if (applyBtn) applyBtn.style.display = 'none';
+			const isLeaveDH = (res.dh_roles || []).includes('Dealing Hand - Leave Management');
+			if (res.is_pure_dealing_hand && !isLeaveDH) {
+				if (grid) grid.style.display = 'none';
+				const hdr = root_element.querySelector('.govt-ehrms-controls, .govt-ehrms-header');
+				if (hdr) hdr.style.display = 'none';
+			}
 		}
 		if (res.is_pure_dealing_hand) {
 			const dhRoles = res.dh_roles || [];
