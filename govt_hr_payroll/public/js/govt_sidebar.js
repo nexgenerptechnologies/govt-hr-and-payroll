@@ -847,13 +847,20 @@ a[href*="/desk#Flow"] {
 		}
 
 		const curRoute = frappe.get_route_str ? frappe.get_route_str() : "";
+		const curPath = (window.location && window.location.pathname) ? window.location.pathname.replace(/\/+$/, "") : "";
 
-		// If user is at root /desk (apps launcher) or legacy masters-and-settings route, route to govt-masters!
-		if (!curRoute || curRoute === "apps" || curRoute === "desk" || curRoute.startsWith("masters-and-settings")) {
+		// If non-Administrator user is at root /desk (apps launcher) or legacy masters-and-settings route, route to govt-masters!
+		if (
+			frappe.session &&
+			frappe.session.user !== "Administrator" &&
+			(curPath === "/desk" || curPath === "/app" || !curRoute || curRoute === "apps" || curRoute === "desk" || curRoute === "desktop" || curRoute.startsWith("masters-and-settings"))
+		) {
 			if (frappe.set_route) {
 				frappe.set_route("govt-masters");
-				return;
+			} else {
+				window.location.replace("/desk/govt-masters");
 			}
+			return;
 		}
 
 		// Clean up any stray empty wrapper div (Govt Leave Dashboard renders natively via Custom HTML Block)

@@ -306,6 +306,11 @@ def create_operator_user(email, full_name, portal_role, password=None):
 	else:
 		user_doc = frappe.get_doc("User", email)
 
+	if hasattr(user_doc, "default_workspace"):
+		user_doc.default_workspace = "Govt Masters"
+	if hasattr(user_doc, "default_app"):
+		user_doc.default_app = "govt_hr_payroll"
+
 	existing_roles = {r.role for r in user_doc.get("roles", [])}
 	for r in target_roles:
 		if not frappe.db.exists("Role", r):

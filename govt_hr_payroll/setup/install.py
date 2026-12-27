@@ -37,7 +37,45 @@ def after_migrate():
 	assign_nitin_roles()
 	setup_initial_employees()
 	ensure_reporting_officer_roles()
+	ensure_operator_default_landing()
 	setup_govt_holidays()
+
+
+def ensure_operator_default_landing():
+	"""Ensure all Dealing Hand and Govt HR Admin users land directly on Govt Masters."""
+	operator_roles = (
+		"Dealing Hand - Leave Management",
+		"Dealing Hand - Payroll",
+		"Dealing Hand - Income Tax",
+		"Dealing Hand - Claims & Reimbursement",
+		"Dealing Hand - Tour TA DA",
+		"Govt HR Admin",
+	)
+	try:
+		user_ids = frappe.db.sql_list(
+			"""
+			SELECT DISTINCT u.name
+			FROM `tabUser` u
+			INNER JOIN `tabHas Role` hr ON hr.parent = u.name AND hr.parenttype = 'User'
+			WHERE u.enabled = 1
+			  AND u.name NOT IN ('Administrator', 'Guest')
+			  AND hr.role IN %(roles)s
+			""",
+			{"roles": operator_roles},
+		)
+		for uid in user_ids:
+			updates = {}
+			if frappe.db.has_column("User", "default_workspace"):
+				if frappe.db.get_value("User", uid, "default_workspace") != "Govt Masters":
+					updates["default_workspace"] = "Govt Masters"
+			if frappe.db.has_column("User", "default_app"):
+				if frappe.db.get_value("User", uid, "default_app") != "govt_hr_payroll":
+					updates["default_app"] = "govt_hr_payroll"
+			if updates:
+				frappe.db.set_value("User", uid, updates, update_modified=False)
+		frappe.db.commit()
+	except Exception as e:
+		frappe.log_error(f"Error setting operator default landing: {e}")
 
 def ensure_reporting_officer_roles():
 	"""Ensure every employee designated as reports_to has the Reporting Officer role."""
