@@ -13,12 +13,13 @@ frappe.ui.form.on("CCS Leave Application", {
 	},
 
 	before_workflow_action(frm) {
-		if (frm.selected_workflow_action === "Return to Employee") {
+		if (frm.selected_workflow_action === "Return to Employee" || frm.selected_workflow_action === "Reject Leave") {
 			const remarks = (frm.doc.sanctioning_authority_remarks || "").trim();
 			if (!remarks) {
 				frm.scroll_to_field("sanctioning_authority_remarks");
 				frappe.validated = false;
-				frappe.throw(__("Please enter your return reason in 'Approver / Return Comments' before returning this leave application to the employee."));
+				const verb = frm.selected_workflow_action === "Reject Leave" ? "rejecting" : "returning";
+				frappe.throw(__("Please enter your reason in 'Approver / Return Comments' before " + verb + " this leave application."));
 			}
 		}
 	},

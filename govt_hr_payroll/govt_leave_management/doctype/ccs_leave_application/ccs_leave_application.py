@@ -44,10 +44,11 @@ class CCSLeaveApplication(Document):
 		   - Only designated Sanctioning Authority (SA) can sanction.
 		"""
 		user = frappe.session.user
-		if action == "Return to Employee" and not (getattr(self, "sanctioning_authority_remarks", None) or "").strip():
+		if action in ("Return to Employee", "Reject Leave") and not (getattr(self, "sanctioning_authority_remarks", None) or "").strip():
+			verb = "rejecting" if action == "Reject Leave" else "returning"
 			frappe.throw(
-				_("Please enter your comments in 'Approver / Return Comments' before returning this leave application to the employee."),
-				title=_("Return Comments Required")
+				_("Please enter your comments in 'Approver / Return Comments' before {0} this leave application.").format(verb),
+				title=_("Comments Required")
 			)
 		if user == "Administrator":
 			return
