@@ -44,14 +44,11 @@ class CCSLeaveApplication(Document):
 		   - Only designated Sanctioning Authority (SA) can sanction.
 		"""
 		user = frappe.session.user
-
-		# Mandatory comments when returning leave to employee (applies to RO, Dealing Hand, Admin, and Administrator)
 		if action == "Return to Employee" and not (getattr(self, "sanctioning_authority_remarks", None) or "").strip():
 			frappe.throw(
 				_("Please enter your comments in 'Approver / Return Comments' before returning this leave application to the employee."),
 				title=_("Return Comments Required")
 			)
-
 		if user == "Administrator":
 			return
 
@@ -149,14 +146,6 @@ class CCSLeaveApplication(Document):
 			return
 
 		user = frappe.session.user
-
-		# Mandatory comments when returning leave to employee (applies to RO, Dealing Hand, Admin, and Administrator)
-		if action == "Return to Employee" and not (getattr(self, "sanctioning_authority_remarks", None) or "").strip():
-			frappe.throw(
-				_("Please enter your comments in 'Approver / Return Comments' before returning this leave application to the employee."),
-				title=_("Return Comments Required")
-			)
-
 		if user == "Administrator":
 			return
 
