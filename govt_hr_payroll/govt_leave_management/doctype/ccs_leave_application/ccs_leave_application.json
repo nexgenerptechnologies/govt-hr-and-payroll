@@ -226,13 +226,15 @@
    "fieldname": "prefix_from_date",
    "fieldtype": "Date",
    "label": "Prefix Holiday From Date",
-   "depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'"
+   "depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'",
+   "mandatory_depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'"
   },
   {
    "fieldname": "prefix_to_date",
    "fieldtype": "Date",
    "label": "Prefix Holiday To Date",
-   "depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'"
+   "depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'",
+   "mandatory_depends_on": "eval:doc.prefix_holidays && doc.prefix_holidays != 'Nil / None'"
   },
   {
    "fieldname": "suffix_holidays",
@@ -245,13 +247,15 @@
    "fieldname": "suffix_from_date",
    "fieldtype": "Date",
    "label": "Suffix Holiday From Date",
-   "depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'"
+   "depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'",
+   "mandatory_depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'"
   },
   {
    "fieldname": "suffix_to_date",
    "fieldtype": "Date",
    "label": "Suffix Holiday To Date",
-   "depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'"
+   "depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'",
+   "mandatory_depends_on": "eval:doc.suffix_holidays && doc.suffix_holidays != 'Nil / None'"
   },
   {
    "fieldname": "reason_for_leave",

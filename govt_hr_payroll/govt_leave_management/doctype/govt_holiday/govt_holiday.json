@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "autoname": "format:{holiday_date}-{holiday_type}",
+ "creation": "2026-12-28 04:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "holiday_date",
+  "holiday_name",
+  "holiday_type",
+  "year"
+ ],
+ "fields": [
+  {
+   "fieldname": "holiday_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Holiday Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "holiday_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Holiday Name",
+   "reqd": 1
+  },
+  {
+   "default": "Gazetted Holiday",
+   "fieldname": "holiday_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Holiday Type",
+   "options": "Gazetted Holiday\nRestricted Holiday\nOther Public Holiday",
+   "reqd": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Year",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-28 04:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Govt Leave Management",
+ "name": "Govt Holiday",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Govt HR Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Dealing Hand - Leave Management",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Govt Employee"
+  },
+  {
+   "read": 1,
+   "role": "Employee Master"
+  },
+  {
+   "read": 1,
+   "role": "Reporting Officer"
+  }
+ ],
+ "sort_field": "holiday_date",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "holiday_name",
+ "track_changes": 1
+}

@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import date_diff, getdate, flt, nowdate, now_datetime
+from frappe.utils import date_diff, getdate, flt, nowdate, now_datetime, add_days
 
 class CCSLeaveApplication(Document):
 	def validate(self):
@@ -208,18 +208,88 @@ class CCSLeaveApplication(Document):
 
 	def validate_prefix_suffix(self):
 		# Validate Prefix dates under CCS Leave Rules (Rule 22)
-		if getattr(self, "prefix_from_date", None) and getattr(self, "prefix_to_date", None):
+		prefix_opt = getattr(self, "prefix_holidays", None) or "Nil / None"
+		if prefix_opt != "Nil / None":
+			if not getattr(self, "prefix_from_date", None) or not getattr(self, "prefix_to_date", None):
+				frappe.throw(_("Please select both Prefix Holiday From Date and To Date for '{0}'.").format(prefix_opt), title=_("Prefix Dates Required"))
 			if getdate(self.prefix_from_date) > getdate(self.prefix_to_date):
 				frappe.throw(_("Prefix Holiday To Date cannot be earlier than Prefix Holiday From Date."), title=_("Invalid Prefix Dates"))
-			if self.from_date and getdate(self.prefix_to_date) >= getdate(self.from_date):
-				frappe.throw(_("Prefix Holiday To Date must precede the Leave From Date ({0}).").format(self.from_date), title=_("Invalid Prefix Dates"))
+			if self.from_date and date_diff(self.from_date, self.prefix_to_date) != 1:
+				frappe.throw(_("Prefix Holiday To Date ({0}) must be the day immediately preceding the Leave From Date ({1}).").format(self.prefix_to_date, self.from_date), title=_("Invalid Prefix Dates"))
+			self._validate_holiday_range("Prefix", prefix_opt, self.prefix_from_date, self.prefix_to_date)
 
 		# Validate Suffix dates under CCS Leave Rules (Rule 22)
-		if getattr(self, "suffix_from_date", None) and getattr(self, "suffix_to_date", None):
+		suffix_opt = getattr(self, "suffix_holidays", None) or "Nil / None"
+		if suffix_opt != "Nil / None":
+			if not getattr(self, "suffix_from_date", None) or not getattr(self, "suffix_to_date", None):
+				frappe.throw(_("Please select both Suffix Holiday From Date and To Date for '{0}'.").format(suffix_opt), title=_("Suffix Dates Required"))
 			if getdate(self.suffix_from_date) > getdate(self.suffix_to_date):
 				frappe.throw(_("Suffix Holiday To Date cannot be earlier than Suffix Holiday From Date."), title=_("Invalid Suffix Dates"))
-			if self.to_date and getdate(self.suffix_from_date) <= getdate(self.to_date):
-				frappe.throw(_("Suffix Holiday From Date must succeed the Leave To Date ({0}).").format(self.to_date), title=_("Invalid Suffix Dates"))
+			if self.to_date and date_diff(self.suffix_from_date, self.to_date) != 1:
+				frappe.throw(_("Suffix Holiday From Date ({0}) must be the day immediately following the Leave To Date ({1}).").format(self.suffix_from_date, self.to_date), title=_("Invalid Suffix Dates"))
+			self._validate_holiday_range("Suffix", suffix_opt, self.suffix_from_date, self.suffix_to_date)
+
+	def _validate_holiday_range(self, label, option, start_date, end_date):
+		"""Validate every date in Prefix/Suffix range matches the selected holiday type."""
+		d_start = getdate(start_date)
+		d_end = getdate(end_date)
+		num_days = date_diff(d_end, d_start) + 1
+		if num_days > 15:
+			frappe.throw(_("{0} holiday range cannot exceed 15 days.").format(label), title=_("Invalid Holiday Range"))
+
+		dates = [add_days(d_start, i) for i in range(num_days)]
+		gh_dates, rh_dates, other_dates = set(), set(), set()
+		if frappe.db.exists("DocType", "Govt Holiday"):
+			rows = frappe.get_all(
+				"Govt Holiday",
+				filters={"holiday_date": ["between", [str(d_start), str(d_end)]]},
+				fields=["holiday_date", "holiday_type"],
+				ignore_permissions=True,
+			)
+			for r in rows:
+				hd = getdate(r.holiday_date)
+				if r.holiday_type == "Gazetted Holiday":
+					gh_dates.add(hd)
+				elif r.holiday_type == "Restricted Holiday":
+					rh_dates.add(hd)
+				else:
+					other_dates.add(hd)
+
+		if option == "Sunday":
+			bad = [str(d) for d in dates if d.weekday() != 6]
+			if bad:
+				frappe.throw(_("{0} is set to 'Sunday', but {1} is not a Sunday.").format(label, ", ".join(bad)), title=_("Invalid Holiday Date"))
+		elif option == "Saturday & Sunday":
+			bad = [str(d) for d in dates if d.weekday() not in (5, 6)]
+			if bad:
+				frappe.throw(_("{0} is set to 'Saturday & Sunday', but {1} is not a Saturday or Sunday.").format(label, ", ".join(bad)), title=_("Invalid Holiday Date"))
+			if not any(d.weekday() == 5 for d in dates) or not any(d.weekday() == 6 for d in dates):
+				frappe.throw(_("{0} is set to 'Saturday & Sunday'; please select a range covering both Saturday and Sunday.").format(label), title=_("Invalid Holiday Date"))
+		elif option == "Gazetted Holiday":
+			bad = [str(d) for d in dates if d not in gh_dates]
+			if bad:
+				frappe.throw(_("{0} is set to 'Gazetted Holiday', but {1} is not listed as a Gazetted Holiday in Govt Holiday Calendar.").format(label, ", ".join(bad)), title=_("Invalid Gazetted Holiday"))
+		elif option == "Restricted Holiday (RH)":
+			bad = [str(d) for d in dates if d not in rh_dates]
+			if bad:
+				frappe.throw(_("{0} is set to 'Restricted Holiday (RH)', but {1} is not listed as a Restricted Holiday in Govt Holiday Calendar.").format(label, ", ".join(bad)), title=_("Invalid Restricted Holiday"))
+		elif option == "Saturday, Sunday & Gazetted Holiday":
+			bad = [str(d) for d in dates if d.weekday() not in (5, 6) and d not in gh_dates]
+			if bad:
+				frappe.throw(_("{0} is set to 'Saturday, Sunday & Gazetted Holiday', but {1} is neither a weekend nor a Gazetted Holiday.").format(label, ", ".join(bad)), title=_("Invalid Holiday Date"))
+			if not any(d in gh_dates for d in dates) or not any(d.weekday() in (5, 6) for d in dates):
+				frappe.throw(_("{0} is set to 'Saturday, Sunday & Gazetted Holiday'; selected dates must include both weekend(s) and Gazetted Holiday(s).").format(label), title=_("Invalid Holiday Date"))
+		elif option == "Gazetted Holiday & Sunday":
+			bad = [str(d) for d in dates if d.weekday() != 6 and d not in gh_dates]
+			if bad:
+				frappe.throw(_("{0} is set to 'Gazetted Holiday & Sunday', but {1} is neither a Sunday nor a Gazetted Holiday.").format(label, ", ".join(bad)), title=_("Invalid Holiday Date"))
+			if not any(d in gh_dates for d in dates) or not any(d.weekday() == 6 for d in dates):
+				frappe.throw(_("{0} is set to 'Gazetted Holiday & Sunday'; selected dates must include both Gazetted Holiday(s) and Sunday.").format(label), title=_("Invalid Holiday Date"))
+		elif option == "Other Public Holiday":
+			all_pub = gh_dates | rh_dates | other_dates
+			bad = [str(d) for d in dates if d not in all_pub and d.weekday() not in (5, 6)]
+			if bad:
+				frappe.throw(_("{0} is set to 'Other Public Holiday', but {1} is not marked as a holiday in Govt Holiday Calendar.").format(label, ", ".join(bad)), title=_("Invalid Public Holiday"))
 
 	def calculate_total_days(self):
 		# Support for Half Day Leave (0.5 days)

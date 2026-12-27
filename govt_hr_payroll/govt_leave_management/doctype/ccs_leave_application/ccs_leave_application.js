@@ -417,6 +417,12 @@ frappe.ui.form.on("CCS Leave Application", {
 		if (is_commuted && frm.doc.docstatus === 0 && !frm.doc.medical_certificate_attached) {
 			frm.set_value("medical_certificate_attached", 1);
 		}
+		const has_prefix = !!(frm.doc.prefix_holidays && frm.doc.prefix_holidays !== "Nil / None");
+		const has_suffix = !!(frm.doc.suffix_holidays && frm.doc.suffix_holidays !== "Nil / None");
+		frm.toggle_reqd("prefix_from_date", has_prefix);
+		frm.toggle_reqd("prefix_to_date", has_prefix);
+		frm.toggle_reqd("suffix_from_date", has_suffix);
+		frm.toggle_reqd("suffix_to_date", has_suffix);
 		frm.toggle_reqd("station_leave_address", !!frm.doc.permission_to_leave_station);
 		frm.toggle_reqd("ltc_block_year", !!frm.doc.is_ltc_availed);
 		frm.toggle_reqd("encashment_days", !!frm.doc.is_leave_encashment_sought);
@@ -444,6 +450,7 @@ frappe.ui.form.on("CCS Leave Application", {
 			frm.set_value("prefix_from_date", null);
 			frm.set_value("prefix_to_date", null);
 		}
+		frm.trigger("toggle_mandatory_leave_fields");
 	},
 
 	suffix_holidays(frm) {
@@ -451,5 +458,6 @@ frappe.ui.form.on("CCS Leave Application", {
 			frm.set_value("suffix_from_date", null);
 			frm.set_value("suffix_to_date", null);
 		}
+		frm.trigger("toggle_mandatory_leave_fields");
 	}
 });

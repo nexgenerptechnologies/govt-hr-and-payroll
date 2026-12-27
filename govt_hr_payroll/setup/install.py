@@ -20,6 +20,7 @@ def after_install():
 	setup_sidebars()
 	assign_nitin_roles()
 	setup_initial_employees()
+	setup_govt_holidays()
 
 def after_migrate():
 	setup_roles()
@@ -36,6 +37,7 @@ def after_migrate():
 	assign_nitin_roles()
 	setup_initial_employees()
 	ensure_reporting_officer_roles()
+	setup_govt_holidays()
 
 def ensure_reporting_officer_roles():
 	"""Ensure every employee designated as reports_to has the Reporting Officer role."""
@@ -54,6 +56,54 @@ def ensure_reporting_officer_roles():
 		frappe.db.commit()
 	except Exception as e:
 		frappe.log_error(f"Error ensuring RO roles: {e}")
+
+
+def setup_govt_holidays():
+	"""Pre-seed 2026 Central Government Gazetted & Restricted Holidays if Govt Holiday DocType exists."""
+	if not frappe.db.exists("DocType", "Govt Holiday"):
+		return
+	holidays_2026 = [
+		("2026-01-26", "Republic Day", "Gazetted Holiday"),
+		("2026-03-04", "Holi", "Gazetted Holiday"),
+		("2026-03-21", "Id-ul-Fitr", "Gazetted Holiday"),
+		("2026-03-26", "Ram Navami", "Gazetted Holiday"),
+		("2026-03-31", "Mahavir Jayanti", "Gazetted Holiday"),
+		("2026-04-03", "Good Friday", "Gazetted Holiday"),
+		("2026-05-01", "Buddha Purnima", "Gazetted Holiday"),
+		("2026-05-27", "Id-ul-Zuha (Bakrid)", "Gazetted Holiday"),
+		("2026-06-26", "Muharram", "Gazetted Holiday"),
+		("2026-08-15", "Independence Day", "Gazetted Holiday"),
+		("2026-08-26", "Milad-un-Nabi / Id-e-Milad", "Gazetted Holiday"),
+		("2026-09-04", "Janmashtami", "Gazetted Holiday"),
+		("2026-10-02", "Mahatma Gandhi's Birthday", "Gazetted Holiday"),
+		("2026-10-20", "Dussehra (Vijay Dashami)", "Gazetted Holiday"),
+		("2026-11-08", "Diwali (Deepavali)", "Gazetted Holiday"),
+		("2026-11-24", "Guru Nanak's Birthday", "Gazetted Holiday"),
+		("2026-12-25", "Christmas Day", "Gazetted Holiday"),
+		("2026-01-01", "New Year's Day", "Restricted Holiday"),
+		("2026-01-14", "Makar Sankranti / Pongal", "Restricted Holiday"),
+		("2026-01-23", "Basant Panchami / Sri Panchami", "Restricted Holiday"),
+		("2026-02-15", "Maha Shivaratri", "Restricted Holiday"),
+		("2026-03-03", "Holika Dahan", "Restricted Holiday"),
+		("2026-04-14", "Vaisakhi / Vishu", "Restricted Holiday"),
+		("2026-08-28", "Raksha Bandhan", "Restricted Holiday"),
+		("2026-09-14", "Ganesh Chaturthi", "Restricted Holiday"),
+		("2026-11-09", "Govardhan Puja", "Restricted Holiday"),
+		("2026-11-11", "Bhai Duj", "Restricted Holiday"),
+	]
+	for h_date, h_name, h_type in holidays_2026:
+		try:
+			if not frappe.db.exists("Govt Holiday", {"holiday_date": h_date, "holiday_type": h_type}):
+				doc = frappe.new_doc("Govt Holiday")
+				doc.holiday_date = h_date
+				doc.holiday_name = h_name
+				doc.holiday_type = h_type
+				doc.year = 2026
+				doc.flags.ignore_permissions = True
+				doc.insert()
+		except Exception as e:
+			frappe.log_error(f"Error seeding Govt Holiday {h_date}: {e}")
+	frappe.db.commit()
 
 def cleanup_duplicate_roles():
 	"""
@@ -90,7 +140,7 @@ def setup_page_workspace_permissions():
 	# 1. Purge all Custom DocPerm for app-owned DocTypes to prevent overriding JSON permissions
 	custom_doctypes = [
 		"CCS Leave Type", "CCS Leave Ledger Entry", "CCS Leave Application",
-		"DO Part Two Order", "Govt Employee", "Govt Office Unit", "Tour Movement Order",
+		"DO Part Two Order", "Govt Holiday", "Govt Employee", "Govt Office Unit", "Tour Movement Order",
 		"TADA Final Claim", "CEA Claim", "CGHS Medical Claim",
 		"Govt Income Tax Statement", "Due Drawn Arrear", "Govt Pay Bill",
 		"Supplementary Pay Bill"
