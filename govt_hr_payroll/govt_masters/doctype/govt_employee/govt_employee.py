@@ -39,8 +39,6 @@ class GovtEmployee(Document):
 		if not self.is_new():
 			prev = self.get_doc_before_save()
 			prev_role = getattr(prev, "portal_role", None) if prev else None
-			if prev_role == self.portal_role and not self.has_value_changed("login_email") and not self.has_value_changed("user_id"):
-				return
 			# Do not overwrite existing roles if portal_role was previously unset on legacy records unless explicitly changed to a non-Employee role
 			if not prev_role and self.portal_role == "Employee":
 				return
@@ -77,6 +75,10 @@ class GovtEmployee(Document):
 			"Admin": ["Govt Employee", "Employee Master", "Desk User", "Govt HR Admin"],
 		}
 		managed_roles = {
+			"System Manager",
+			"Workspace Manager",
+			"Drawing and Disbursing Officer",
+			"Pay and Accounts Officer",
 			"Govt Employee",
 			"Employee Master",
 			"Reporting Officer",
@@ -93,13 +95,21 @@ class GovtEmployee(Document):
 		}
 		desired = set(role_map.get(self.portal_role, ["Govt Employee", "Employee Master", "Desk User"]))
 
+		if target_user == "Administrator":
+			return
+
 		user_doc = frappe.get_doc("User", target_user)
 		existing_roles = {r.role for r in user_doc.get("roles", [])}
-		keep_roles = (existing_roles - managed_roles) | desired
-		user_doc.set("roles", [])
-		for r in sorted(keep_roles):
-			if frappe.db.exists("Role", r):
-				user_doc.append("roles", {"role": r})
+		if (existing_roles & managed_roles) != desired:
+			keep_roles = (existing_roles - managed_roles) | desired
+			user_doc.set("roles", [])
+			for r in sorted(keep_roles):
+				if frappe.db.exists("Role", r):
+					user_doc.append("roles", {"role": r})
+		if hasattr(user_doc, "default_workspace"):
+			user_doc.default_workspace = "Govt Masters"
+		if hasattr(user_doc, "default_app"):
+			user_doc.default_app = "govt_hr_payroll"
 
 		# Dedicated Dealing Hands are NOT employees: block all other Govt HR modules except their assigned module
 		dh_module_map = {
