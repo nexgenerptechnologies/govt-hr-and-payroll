@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import date_diff, getdate, flt, nowdate, now_datetime, add_days
+from frappe.utils import date_diff, getdate, flt, cint, nowdate, now_datetime, add_days
 
 class CCSLeaveApplication(Document):
 	def validate(self):
@@ -166,12 +166,33 @@ class CCSLeaveApplication(Document):
 			"medical_certificate_attached", "medical_certificate_file",
 		]
 
+		date_fields = {
+			"from_date", "to_date", "half_day_date",
+			"prefix_from_date", "prefix_to_date",
+			"suffix_from_date", "suffix_to_date",
+		}
+		check_fields = {
+			"half_day", "permission_to_leave_station",
+			"is_ltc_availed", "is_leave_encashment_sought",
+			"medical_certificate_attached",
+		}
+		num_fields = {"total_days", "encashment_days"}
+
+		def _norm(fname, val):
+			if fname in date_fields:
+				return str(getdate(val)) if val else ""
+			if fname in check_fields:
+				return cint(val)
+			if fname in num_fields:
+				return flt(val)
+			return (val or "").strip() if isinstance(val, str) else (val or "")
+
 		# If current user is the applicant
 		if user == applicant_user or (user_emp and user_emp == self.employee):
 			if getattr(old_doc, "status", None) in ["Applied", "Scrutinized", "Recommended", "Recommended by RO", "Verified by Dealing Hand", "Sanctioned", "Sanctioned by Competent Authority"]:
 				if getattr(self, "status", None) != "Returned to Employee":
 					for field in protected_fields:
-						if getattr(self, field, None) != getattr(old_doc, field, None):
+						if _norm(field, getattr(self, field, None)) != _norm(field, getattr(old_doc, field, None)):
 							frappe.throw(
 								_("Your leave application is already submitted and under official scrutiny ({0}). Under Central Civil Services rules, you cannot amend or edit dates/details while pending. If modifications are needed, request your Reporting Officer to return it to you.").format(old_doc.status),
 								title=_("Application Locked")
@@ -179,7 +200,7 @@ class CCSLeaveApplication(Document):
 		else:
 			# Neither RO, Dealing Hand, nor Admin may amend an employee's leave details; they may only add comments or return it
 			for field in protected_fields:
-				if getattr(self, field, None) != getattr(old_doc, field, None):
+				if _norm(field, getattr(self, field, None)) != _norm(field, getattr(old_doc, field, None)):
 					frappe.throw(
 						_("Approving authorities (RO, Dealing Hand, and Admin) cannot amend an employee's leave details. Please enter your comments in 'Approver / Return Comments' and click Actions -> Return to Employee."),
 						title=_("Modification Not Allowed")

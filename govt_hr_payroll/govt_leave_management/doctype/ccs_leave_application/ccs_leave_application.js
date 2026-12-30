@@ -77,7 +77,11 @@ frappe.ui.form.on("CCS Leave Application", {
 	},
 
 	enforce_applicant_restrictions(frm) {
-		if (frm.is_new()) return;
+		const has_remarks = Boolean((frm.doc.sanctioning_authority_remarks || "").trim());
+		if (frm.is_new()) {
+			frm.set_df_property("sanctioning_authority_remarks", "hidden", 1);
+			return;
+		}
 		if (frappe.session.user !== "Administrator") {
 			const cur_state = frm.doc.workflow_state || frm.doc.status || "";
 			if (cur_state !== "Returned to Employee" || frm.doc.owner !== frappe.session.user) {
@@ -101,6 +105,8 @@ frappe.ui.form.on("CCS Leave Application", {
 			const is_applicant = (frm.doc.owner === frappe.session.user) || (user_emp && user_emp === frm.doc.employee);
 
 			if (is_applicant && frappe.session.user !== "Administrator") {
+				frm.set_df_property("sanctioning_authority_remarks", "hidden", has_remarks ? 0 : 1);
+				frm.set_df_property("sanctioning_authority_remarks", "read_only", 1);
 				// 1. Hide Approval Action buttons to prevent Self-Approval
 				setTimeout(() => {
 					$(".btn-workflow-action").each(function() {
@@ -154,6 +160,8 @@ frappe.ui.form.on("CCS Leave Application", {
 				}
 			} else if (frappe.session.user !== "Administrator") {
 				const is_admin_role = frappe.user.has_role("System Manager") || frappe.user.has_role("Govt HR Admin");
+				frm.set_df_property("sanctioning_authority_remarks", "hidden", 0);
+				frm.set_df_property("sanctioning_authority_remarks", "read_only", frm.doc.docstatus === 1 ? 1 : 0);
 				// Neither RO, Dealing Hand, nor Admin may amend employee's leave details; only Approver / Return Comments is editable
 				if (!frm.is_new()) {
 					const leave_detail_fields = [
